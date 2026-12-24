@@ -1,3 +1,4 @@
+import ipaddress
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -22,8 +23,8 @@ app.add_middleware(
     allow_origins=config.CORS_ALLOW_ORIGINS,
     allow_origin_regex=config.CORS_ALLOW_ORIGIN_REGEX,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
 )
 
 
@@ -50,14 +51,22 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+def _valid_ip(raw_ip: str) -> str | None:
+    try:
+        return str(ipaddress.ip_address(raw_ip.strip()))
+    except ValueError:
+        return None
+
+
 def resolve_client_ip(request: Request) -> str:
-    """Resolve client IP, trusting X-Forwarded-For only when TRUST_PROXY_HEADERS=true."""
+    """Resolve client IP safely, validating X-Forwarded-For only when TRUST_PROXY_HEADERS=true."""
     if config.TRUST_PROXY_HEADERS:
         forwarded_for = request.headers.get("x-forwarded-for", "")
         if forwarded_for:
-            first_hop = forwarded_for.split(",", 1)[0].strip()
-            if first_hop:
-                return first_hop
+            # Parse comma-separated hops and keep only valid IP literals.
+            hops = [ip for part in forwarded_for.split(",") if (ip := _valid_ip(part))]
+            if hops:
+                return hops[0]
     return request.client.host if request.client else "unknown"
 
 

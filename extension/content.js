@@ -26,19 +26,42 @@
     toast.id = "ps-toast";
     toast.setAttribute("role", "alertdialog");
     toast.setAttribute("aria-label", "PhishShield suspicious link warning");
-    toast.innerHTML = `
-      <div class="ps-toast-inner">
-        <span class="ps-toast-icon">⚠</span>
-        <div class="ps-toast-body">
-          <strong>Suspicious link (${score}/100)</strong>
-          <span class="ps-toast-url">${url}</span>
-        </div>
-        <div class="ps-toast-actions">
-          <button id="ps-toast-open" type="button">Open anyway</button>
-          <button id="ps-toast-dismiss" type="button" aria-label="Dismiss">✕</button>
-        </div>
-      </div>
-    `;
+
+    const inner = document.createElement("div");
+    inner.className = "ps-toast-inner";
+
+    const icon = document.createElement("span");
+    icon.className = "ps-toast-icon";
+    icon.textContent = "⚠";
+
+    const body = document.createElement("div");
+    body.className = "ps-toast-body";
+
+    const title = document.createElement("strong");
+    title.textContent = `Suspicious link (${Number(score) || 0}/100)`;
+
+    const urlSpan = document.createElement("span");
+    urlSpan.className = "ps-toast-url";
+    urlSpan.textContent = String(url || "");
+    body.append(title, urlSpan);
+
+    const actions = document.createElement("div");
+    actions.className = "ps-toast-actions";
+
+    const openBtn = document.createElement("button");
+    openBtn.id = "ps-toast-open";
+    openBtn.type = "button";
+    openBtn.textContent = "Open anyway";
+
+    const dismissBtn = document.createElement("button");
+    dismissBtn.id = "ps-toast-dismiss";
+    dismissBtn.type = "button";
+    dismissBtn.setAttribute("aria-label", "Dismiss");
+    dismissBtn.textContent = "✕";
+
+    actions.append(openBtn, dismissBtn);
+    inner.append(icon, body, actions);
+    toast.appendChild(inner);
 
     // Inline critical styles so the toast works without an injected stylesheet
     Object.assign(toast.style, {

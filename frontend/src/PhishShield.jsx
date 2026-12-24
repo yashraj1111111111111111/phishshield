@@ -678,9 +678,13 @@ function getTier(score, t) {
 
 function normalizeResult(data) {
   const score = Math.max(0, Math.min(100, Number(data?.risk_score) || 0));
+  const rawProb = data?.ml_probability;
+  const parsedProb = rawProb !== null && rawProb !== undefined ? Number(rawProb) : NaN;
+  const mlProbability = Number.isFinite(parsedProb) ? Math.max(0, Math.min(1, parsedProb)) : null;
   return {
     ...data,
     risk_score:    score,
+    ml_probability: mlProbability,
     reasons:       Array.isArray(data?.reasons) ? data.reasons : [],
     matched_terms: Array.isArray(data?.matched_terms) ? data.matched_terms : [],
     explanation:   data?.explanation || "No plain-language explanation was provided.",

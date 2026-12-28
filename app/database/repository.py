@@ -7,6 +7,8 @@ from app.database.connection import get_connection
 from app.services.fingerprints import build_scan_fingerprints
 
 REDACTED_CONTENT = "[redacted]"
+PURGE_INTERVAL_WRITES = 25
+_writes_since_purge = 0
 
 
 def purge_expired_records(connection: sqlite3.Connection, retention_days: int) -> None:
@@ -18,11 +20,22 @@ def purge_expired_records(connection: sqlite3.Connection, retention_days: int) -
         connection.execute(f"DELETE FROM {table} WHERE created_at < datetime('now', ?)", (modifier,))
 
 
-def save_scan(content: str, content_type: str, score: int, level: str, reasons: list[str], language: str, ml_probability: float | None = None) -> str:
-    persisted_content = content if config.STORE_SCAN_CONTENT else REDACTED_CONTENT
-    fingerprints = build_scan_fingerprints(content, content_type)
+def run_retention_cleanup() -> None:
+    """Run retention cleanup on startup or maintenance schedules."""
     with get_connection() as connection:
         purge_expired_records(connection, config.SCAN_RETENTION_DAYS)
+
+
+def save_scan(content: str, content_type: str, score: int, level: str, reasons: list[str], language: str, ml_probability: float | None = None) -> str:
+    global _writes_since_purge
+    persisted_content = content if config.STORE_SCAN_CONTENT else REDACTED_CONTENT
+    fingerprints = build_scan_fingerprints(content, content_type)
+    _writes_since_purge += 1
+    should_purge = config.SCAN_RETENTION_DAYS <= 7 or _writes_since_purge >= PURGE_INTERVAL_WRITES
+    with get_connection() as connection:
+        if should_purge:
+            purge_expired_records(connection, config.SCAN_RETENTION_DAYS)
+            _writes_since_purge = 0
         cursor = connection.execute(
             """INSERT INTO scans (submitted_content, content_type, risk_score, risk_level, reasons_json, language, ml_probability)
                VALUES (?, ?, ?, ?, ?, ?, ?)""",

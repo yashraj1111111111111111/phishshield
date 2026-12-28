@@ -1,8 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const { scanText, checkLinkTextMismatch } = require("../scanner.js");
 
 test("raw IP HTTP link is flagged Dangerous before opening", () => {
@@ -62,4 +66,57 @@ test("checkLinkTextMismatch flags deceptive visible domain vs href target", () =
 
   const genuine = checkLinkTextMismatch("Visit hdfcbank.com", "https://netbanking.hdfcbank.com/login");
   assert.equal(genuine.mismatch, false);
+});
+
+test("official Indian and global domains are not false-flagged as brand lookalikes", () => {
+  const officialDomains = [
+    "https://www.sbi.co.in",
+    "https://retail.onlinesbi.sbi",
+    "https://www.hdfcbank.com",
+    "https://www.icicibank.com",
+    "https://www.amazon.in",
+    "https://www.irctc.co.in",
+    "https://uidai.gov.in",
+    "https://www.epfindia.gov.in",
+    "https://pay.google.com",
+  ];
+  for (const url of officialDomains) {
+    const res = scanText(url);
+    assert.equal(res.risk_level, "Low Risk", `Expected Low Risk for ${url}, got ${res.risk_level} (${res.risk_score}): ${res.reasons.join(" | ")}`);
+  }
+});
+
+test("modern threats match backend severity: .apk/.xyz, punycode, homograph, zero-width, UPI, and .eml", () => {
+  const apkXyz = scanText("https://rto-challan-pay.xyz/downloads/challan.apk");
+  assert.equal(apkXyz.risk_level, "Dangerous");
+  assert.ok(apkXyz.risk_score >= 60);
+
+  const puny = scanText("https://xn--pypal-4ve.com/login");
+  assert.ok(puny.risk_score >= 25);
+
+  const homograph = scanText("https://\u0440aypal.com/login");
+  assert.ok(homograph.risk_score >= 35);
+
+  const zws = scanText("Enter U\u200bPI PIN to receive money at http://198.51.100.42:8080/login");
+  assert.equal(zws.risk_level, "Dangerous");
+
+  const upi = scanText("upi://pay?pa=cashback-desk@okaxis&pn=ElectricityRefund&am=2500&tn=Claim%20Cashback%20Refund");
+  assert.equal(upi.risk_level, "Dangerous");
+  assert.ok(upi.risk_score >= 60);
+
+  const eml = [
+    "From: security@hdfcbank.com",
+    "Reply-To: helpdesk@hdfc-verify.xyz",
+    "Return-Path: bounce@mail-alert.top",
+    "Authentication-Results: spf=fail dmarc=fail",
+    "Urgent: Update your KYC immediately.",
+  ].join("\n");
+  const emlRes = scanText(eml);
+  assert.equal(emlRes.risk_level, "Dangerous");
+});
+
+test("content.js avoids innerHTML and does not echo raw pasted text", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "content.js"), "utf8");
+  assert.equal(/\.innerHTML\s*=/.test(source), false, "content.js must never assign innerHTML");
+  assert.equal(/pasted\.trim\(\)\.slice/.test(source), false, "paste toast must not echo raw clipboard text");
 });

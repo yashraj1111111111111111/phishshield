@@ -1,4 +1,4 @@
-"""Train and evaluate a small neural network from data/processed/phishing_urls.csv (url,label[,source])."""
+"""Train and evaluate a calibrated MLP on a strict registrable-domain-grouped 70/15/15 split."""
 from __future__ import annotations
 
 import csv
@@ -8,12 +8,24 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import joblib
-from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score
+from sklearn.calibration import CalibratedClassifierCV
+from sklearn.frozen import FrozenEstimator
+from sklearn.metrics import (
+    accuracy_score,
+    average_precision_score,
+    brier_score_loss,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 from sklearn.model_selection import GroupShuffleSplit
 from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from app.detectors.scanner import _registrable_domain
 from app.ml.features import url_features
 
 DATASET_PATH = Path("data/processed/phishing_urls.csv")
@@ -53,9 +65,7 @@ def _base_domain(url: str) -> str:
         host = (urlparse(candidate).hostname or "").lower()
     except ValueError:
         host = ""
-    if host.startswith("www."):
-        host = host[4:]
-    return host or url.lower()
+    return _registrable_domain(host) if host else url.lower()
 
 
 def _classification_metrics(y_true: list[int], y_pred: list[int]) -> dict:
@@ -92,6 +102,9 @@ def evaluate_behavioral_sanity(model) -> tuple[bool, list[dict]]:
         ("https://example.edu", 0, 0.35),
         ("https://example.org/tools/random-url-generator/", 0, 0.35),
         ("https://docs.example.edu/3/library/pathlib.html", 0, 0.35),
+        ("https://chrisleverseo.com/tools/random-url-generator/", 0, 0.35),
+        ("https://docs.python.org/3/library/pathlib.html", 0, 0.35),
+        ("https://example.org/search?q=random&page=2", 0, 0.35),
         ("http://198.51.100.42/verify", 1, 0.70),
         ("http://paypal-login-secure.example/account/update", 1, 0.70),
     ]
@@ -110,21 +123,42 @@ def train_and_evaluate(csv_path: Path = DATASET_PATH, model_path: Path = MODEL_P
     features = [url_features(url) for url in urls]
     groups = [_base_domain(url) for url in urls]
 
-    splitter = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
-    train_idx, test_idx = next(splitter.split(features, labels, groups=groups))
+    # Strict 70/15/15 split grouped by registrable domain (zero subdomain leakage across splits).
+    outer = GroupShuffleSplit(n_splits=1, test_size=0.30, random_state=42)
+    train_idx, holdout_idx = next(outer.split(features, labels, groups=groups))
+    holdout_groups = [groups[i] for i in holdout_idx]
+    inner = GroupShuffleSplit(n_splits=1, test_size=0.50, random_state=42)
+    val_rel, test_rel = next(inner.split(holdout_idx, [labels[i] for i in holdout_idx], groups=holdout_groups))
+    val_idx = [holdout_idx[i] for i in val_rel]
+    test_idx = [holdout_idx[i] for i in test_rel]
 
     x_train = [features[i] for i in train_idx]
     y_train = [labels[i] for i in train_idx]
+    x_val = [features[i] for i in val_idx]
+    y_val = [labels[i] for i in val_idx]
     x_test = [features[i] for i in test_idx]
     y_test = [labels[i] for i in test_idx]
     test_sources = [sources[i] for i in test_idx]
 
-    model = make_pipeline(
+    base_model = make_pipeline(
         StandardScaler(),
-        MLPClassifier(hidden_layer_sizes=(16, 8), max_iter=200, early_stopping=True, random_state=42),
+        MLPClassifier(hidden_layer_sizes=(32, 16), max_iter=120, early_stopping=True, random_state=42),
     )
-    model.fit(x_train, y_train)
-    probs = [float(p) for p in model.predict_proba(x_test)[:, 1]]
+    base_model.fit(x_train, y_train)
+
+    raw_val_probs = [float(p) for p in base_model.predict_proba(x_val)[:, 1]]
+    raw_brier = float(brier_score_loss(y_val, raw_val_probs))
+
+    calibrated_model = CalibratedClassifierCV(FrozenEstimator(base_model), method="sigmoid")
+    calibrated_model.fit(x_val, y_val)
+    cal_val_probs = [float(p) for p in calibrated_model.predict_proba(x_val)[:, 1]]
+    cal_brier = float(brier_score_loss(y_val, cal_val_probs))
+
+    use_calibrated = cal_brier <= raw_brier
+    final_model = calibrated_model if use_calibrated else base_model
+    calibration_method = "sigmoid (Platt on grouped val)" if use_calibrated else "none (raw MLP lower Brier)"
+
+    probs = [float(p) for p in final_model.predict_proba(x_test)[:, 1]]
     predictions = [1 if p >= 0.5 else 0 for p in probs]
 
     overall = _classification_metrics(y_test, predictions)
@@ -137,16 +171,24 @@ def train_and_evaluate(csv_path: Path = DATASET_PATH, model_path: Path = MODEL_P
         _classification_metrics([y for y, _ in aug_pairs], [p for _, p in aug_pairs]) if aug_pairs else None
     )
 
-    sanity_passed, sanity_probes = evaluate_behavioral_sanity(model)
+    sanity_passed, sanity_probes = evaluate_behavioral_sanity(final_model)
     benign_urls = [u for u, lbl in zip(urls, labels) if lbl == 0]
     benign_path_share = round(sum(1 for u in benign_urls if u.count("/") >= 3) / len(benign_urls), 4)
 
     metrics = {
         "evaluated_at": datetime.now(timezone.utc).isoformat(),
         "dataset_path": str(csv_path),
-        "split_strategy": "GroupShuffleSplit by base domain (80/20, random_state=42)",
+        "feature_count": len(features[0]),
+        "split_strategy": "GroupShuffleSplit by registrable domain (70/15/15 train/val/test, random_state=42)",
+        "calibration_method": calibration_method,
+        "val_brier_raw": round(raw_brier, 4),
+        "val_brier_calibrated": round(cal_brier, 4),
+        "roc_auc": round(float(roc_auc_score(y_test, probs)), 4),
+        "pr_auc": round(float(average_precision_score(y_test, probs)), 4),
+        "brier_score": round(float(brier_score_loss(y_test, probs)), 4),
         "total_records": len(urls),
         "train_records": len(x_train),
+        "val_records": len(x_val),
         "test_records": len(x_test),
         "unique_domains": len(set(groups)),
         "benign_with_paths_ratio": benign_path_share,
@@ -160,8 +202,9 @@ def train_and_evaluate(csv_path: Path = DATASET_PATH, model_path: Path = MODEL_P
         "behavioral_sanity_probes": sanity_probes,
     }
 
-    model_path.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(model, model_path)
+    if sanity_passed:
+        model_path.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(final_model, model_path)
     return metrics
 
 
@@ -187,7 +230,7 @@ def write_analytics_report(metrics: dict, json_path: Path = METRICS_JSON_PATH, m
     subset_block = ""
     if subset_lines:
         subset_block = (
-            "\n## Original vs. Augmented Breakdown (Held-Out Domain Split)\n\n"
+            "\n## Original vs. Augmented Breakdown (Held-Out Registrable-Domain Split)\n\n"
             "| Subset | Accuracy | Precision | Recall | F1 | FPR | FNR |\n"
             "| --- | --- | --- | --- | --- | --- | --- |\n"
             + "\n".join(subset_lines)
@@ -214,12 +257,13 @@ def write_analytics_report(metrics: dict, json_path: Path = METRICS_JSON_PATH, m
     report = f"""# PhishShield MLP Evaluation Report
 
 - **Evaluated at (UTC):** {metrics["evaluated_at"]}
-- **Dataset:** `{metrics["dataset_path"]}` ({metrics["total_records"]} total across {metrics["unique_domains"]} base domains: {metrics["train_records"]} train / {metrics["test_records"]} test; benign URLs with paths: {metrics["benign_with_paths_ratio"]:.1%})
+- **Dataset:** `{metrics["dataset_path"]}` ({metrics["total_records"]} total across {metrics["unique_domains"]} registrable domains: {metrics["train_records"]} train / {metrics["val_records"]} val / {metrics["test_records"]} test; benign URLs with paths: {metrics["benign_with_paths_ratio"]:.1%})
 - **Split Strategy:** {metrics["split_strategy"]}
-- **Model:** `StandardScaler` + `MLPClassifier(hidden_layer_sizes=(16, 8), max_iter=200, early_stopping=True)` over 14 lexical URL features
+- **Model:** `StandardScaler` + `MLPClassifier(hidden_layer_sizes=(32, 16), max_iter=120, early_stopping=True)` over {metrics["feature_count"]} offline lexical URL features
+- **Calibration:** {metrics["calibration_method"]} (val Brier raw=`{metrics["val_brier_raw"]:.4f}`, calibrated=`{metrics["val_brier_calibrated"]:.4f}`)
 - **Behavioral Sanity Probes Passed:** {metrics["behavioral_sanity_passed"]}
 
-## Held-Out Domain-Grouped Metrics (Threshold = 0.5)
+## Held-Out Registrable-Domain Metrics (Threshold = 0.5)
 
 | Metric | Value |
 | --- | --- |
@@ -229,6 +273,9 @@ def write_analytics_report(metrics: dict, json_path: Path = METRICS_JSON_PATH, m
 | F1 Score | {metrics["f1_score"]:.4f} |
 | False-Positive Rate (FPR) | {metrics["false_positive_rate"]:.4f} |
 | False-Negative Rate (FNR) | {metrics["false_negative_rate"]:.4f} |
+| ROC-AUC | {metrics["roc_auc"]:.4f} |
+| PR-AUC | {metrics["pr_auc"]:.4f} |
+| Brier Score | {metrics["brier_score"]:.4f} |
 
 ## Confusion Matrix
 
@@ -243,7 +290,7 @@ def write_analytics_report(metrics: dict, json_path: Path = METRICS_JSON_PATH, m
 | --- | --- | --- | --- | --- | --- |
 {thresh_rows}
 {prev_block}
-> Note: The classifier uses strictly lexical URL features without fetching pages. Its probability (`ml_probability`) is exposed strictly as a supporting confidence signal alongside explainable rule findings and never lowers a rule-derived risk score.
+> Note: The classifier uses strictly offline lexical URL features without fetching pages. Its calibrated probability (`ml_probability`) is exposed strictly as a supporting confidence signal alongside explainable rule findings and never lowers or overrides a rule-derived risk score.
 """
     md_path.write_text(report, encoding="utf-8")
 
@@ -253,9 +300,10 @@ def main() -> None:
     write_analytics_report(metrics)
     print(
         f"Trained & evaluated on {metrics['total_records']} records "
-        f"(precision={metrics['precision']:.4f}, recall={metrics['recall']:.4f}, "
+        f"(features={metrics['feature_count']}, precision={metrics['precision']:.4f}, recall={metrics['recall']:.4f}, "
         f"f1={metrics['f1_score']:.4f}, fpr={metrics['false_positive_rate']:.4f}, "
-        f"fnr={metrics['false_negative_rate']:.4f})."
+        f"roc_auc={metrics['roc_auc']:.4f}, brier={metrics['brier_score']:.4f}, "
+        f"sanity={metrics['behavioral_sanity_passed']})."
     )
 
 

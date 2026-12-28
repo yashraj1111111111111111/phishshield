@@ -1,4 +1,5 @@
 export const DEFAULT_API_URL = "http://127.0.0.1:8001";
+export const DEFAULT_TIMEOUT_MS = 20_000;
 
 export function extractErrorMessage(data, fallback = "Unable to scan this content.") {
   if (!data || typeof data !== "object") return fallback;
@@ -10,17 +11,31 @@ export function extractErrorMessage(data, fallback = "Unable to scan this conten
   return fallback;
 }
 
-export async function submitScan({ content, language, apiUrl = DEFAULT_API_URL, fetchImpl = fetch }) {
+export async function submitScan({
+  content,
+  language,
+  apiUrl = DEFAULT_API_URL,
+  fetchImpl = fetch,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+}) {
   const baseUrl = String(apiUrl || DEFAULT_API_URL).replace(/\/+$/, "");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response;
   try {
     response = await fetchImpl(`${baseUrl}/api/scan`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content, language }),
+      signal: controller.signal,
     });
-  } catch {
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      throw new Error(`The PhishShield API at ${apiUrl} timed out. Please try again in a moment.`);
+    }
     throw new Error(`Unable to reach the PhishShield API at ${apiUrl}. Make sure the backend is running.`);
+  } finally {
+    clearTimeout(timer);
   }
 
   let data = null;

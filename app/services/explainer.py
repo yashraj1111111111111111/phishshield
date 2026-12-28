@@ -77,13 +77,73 @@ _HINDI_REASON_MAP: tuple[tuple[str, str], ...] = (
         "SPF/DKIM/DMARC",
         "ईमेल के सुरक्षा हेडर (SPF/DKIM/DMARC) जाँच में विफल रहे हैं, जो नकली ईमेल का मज़बूत संकेत है।",
     ),
+    (
+        "does not use HTTPS",
+        "यह लिंक सुरक्षित HTTPS का उपयोग नहीं करता, इसलिए इसका कनेक्शन सुरक्षित नहीं हो सकता।",
+    ),
+    (
+        "raw IP address instead of a normal website name",
+        "यह लिंक सामान्य वेबसाइट नाम के बजाय सीधे IP पते का उपयोग करता है।",
+    ),
+    (
+        "specifies an explicit port",
+        "इस लिंक में एक विशेष पोर्ट नंबर लिखा है, जो सामान्य वेबसाइटों में कम देखने को मिलता है।",
+    ),
+    (
+        "malformed brackets or host formatting",
+        "इस लिंक का पता या ब्रैकेट फॉर्मेट असामान्य या टूटा हुआ है।",
+    ),
+    (
+        "shortened link, which can hide its real destination",
+        "यह छोटा किया गया (shortened) लिंक है, जो असली वेबसाइट का पता छिपा सकता है।",
+    ),
+    (
+        "unusually long, which can be used to hide",
+        "यह लिंक असामान्य रूप से लंबा है, जिसका उपयोग असली पता छिपाने के लिए हो सकता है।",
+    ),
+    (
+        "encoded characters or an @ symbol",
+        "इस लिंक में एन्कोडेड अक्षर या '@' चिह्न है, जो असली मंज़िल को छिपा सकता है।",
+    ),
+    (
+        "many subdomains, a pattern often used",
+        "इस लिंक में बहुत सारे सबडोमेन हैं, जिसका उपयोग भरोसेमंद साइट की नकल करने में किया जाता है।",
+    ),
+    (
+        "pressure-related terms",
+        "इस लिंक में जल्दबाज़ी या दबाव डालने वाले शब्द मौजूद हैं।",
+    ),
+    (
+        "uses scam-associated language",
+        "इस संदेश में ठगी से जुड़े सामान्य चेतावनी शब्द शामिल हैं।",
+    ),
+    (
+        "asks for sensitive authentication or payment information",
+        "यह संदेश OTP, CVV, PIN या पासवर्ड जैसी संवेदनशील जानकारी माँग रहा है।",
+    ),
+    (
+        "creates urgency, a common social-engineering tactic",
+        "यह संदेश तुरंत कार्रवाई का दबाव बनाता है, जो ठगी की एक आम तरकीब है।",
+    ),
+    (
+        "Combines urgent pressure or legal threats",
+        "यह संदेश डर या जल्दबाज़ी के साथ OTP, PIN, ऐप इंस्टॉल या लिंक पर क्लिक जैसी कार्रवाई माँगता है।",
+    ),
+    (
+        "Campaign pattern detected",
+        "हाल की जाँचों में इसी तरह का संदिग्ध स्कैम पैटर्न बार-बार देखा गया है।",
+    ),
+    (
+        "No common phishing indicators were found",
+        "इस टेक्स्ट में कोई सामान्य फ़िशिंग संकेत नहीं मिला, लेकिन यह लिंक असत्यापित है और सुरक्षित होने की गारंटी नहीं है।",
+    ),
 )
 
 _ALWAYS_SUSPICIOUS_RE = re.compile(
     r"(ignore (?:all |previous )?instructions|system prompt|developer prompt|"
     r"</?evidence_data>|<\s*script|javascript:|risk_score|risk_level|"
     r"100%\s*safe|guaranteed\s*safe|completely\s*safe|totally\s*safe|"
-    r"पूरी तरह सुरक्षित)",
+    r"पूरी तरह सुरक्षित|बिलकुल सुरक्षित|क्लिक करना सुरक्षित)",
     flags=re.IGNORECASE,
 )
 _UNSAFE_ASSURANCE_RE = re.compile(

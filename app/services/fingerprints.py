@@ -8,7 +8,11 @@ from urllib.parse import urlparse
 
 from app import config
 
-URL_PATTERN = re.compile(r"(?:https?://|www\.)[^\s]+", flags=re.IGNORECASE)
+_ABUSED_TLDS = "xyz|top|tk|ml|ga|cf|gq|click|loan|vip|icu|buzz"
+URL_PATTERN = re.compile(
+    rf"(?:(?:https?://|www\.)[^\s]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:{_ABUSED_TLDS}|com|in|org|net|co\.in)(?:/[^\s]*)?)",
+    flags=re.IGNORECASE,
+)
 SCHEME_PATTERN = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://")
 MIN_MESSAGE_LENGTH = 12
 SHINGLE_SIZE = 4

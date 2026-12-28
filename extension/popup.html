@@ -13,6 +13,23 @@
       <label for="guard-toggle">Warn before opening risky links</label>
       <input id="guard-toggle" type="checkbox" checked />
     </div>
+    <details style="margin:8px 0 10px;font-size:12px;color:#9eb4c5">
+      <summary style="cursor:pointer;font-weight:600;color:#18D9D2">Protection settings</summary>
+      <div class="toggle-row" style="margin-top:8px">
+        <label for="strict-toggle">Strict mode (block at 40+ instead of 60+)</label>
+        <input id="strict-toggle" type="checkbox" />
+      </div>
+      <div class="toggle-row">
+        <label for="hover-toggle">Hover link-mismatch guard</label>
+        <input id="hover-toggle" type="checkbox" checked />
+      </div>
+      <div class="toggle-row">
+        <label for="paste-toggle">Clipboard paste warning</label>
+        <input id="paste-toggle" type="checkbox" checked />
+      </div>
+      <label for="api-url-input" style="display:block;margin-top:6px;font-size:11px">API endpoint (optional hosted backend)</label>
+      <input id="api-url-input" type="url" placeholder="http://127.0.0.1:8001" style="width:100%;margin-top:3px;padding:6px 8px;border-radius:6px;border:1px solid #223952;background:#07111f;color:#e8edf8;box-sizing:border-box" />
+    </details>
     <form id="scan-form">
       <label for="scan-input">URL or message to check</label>
       <textarea id="scan-input" placeholder="Paste a link or scam message…"></textarea>

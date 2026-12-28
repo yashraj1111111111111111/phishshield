@@ -1636,3 +1636,154 @@ body[data-theme="light"] {
 @media (max-width: 600px) {
   .arsenal-grid { grid-template-columns: 1fr; }
 }
+
+/* ── Evidence Explorer Score Breakdown ─────────────────────────────────────── */
+.breakdown-box {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(7, 17, 31, 0.55);
+  border: 1px solid var(--line);
+}
+.breakdown-stacked {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+  margin: 8px 0;
+}
+.bd-seg { height: 100%; display: block; }
+.bd-url { background: var(--teal); }
+.bd-msg { background: var(--amber); }
+.bd-combo { background: var(--coral); }
+.breakdown-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--text2);
+}
+.breakdown-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.bd-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.uncertainty-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* ── PhishShield Academy & Insights ────────────────────────────────────────── */
+.academy-section,
+.insights-section {
+  margin-top: 72px;
+  padding-top: 48px;
+  border-top: 1px solid var(--line);
+}
+.academy-card {
+  margin-top: 20px;
+  padding: 22px;
+  border-radius: 16px;
+  background: linear-gradient(155deg, rgba(11, 28, 49, 0.96), rgba(8, 20, 36, 0.96));
+  border: 1px solid rgba(24, 217, 210, 0.2);
+}
+.academy-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.academy-score { font-size: 12px; color: var(--text2); }
+.academy-score b { color: var(--teal); }
+.academy-prompt {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: rgba(7, 17, 31, 0.72);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+  margin-bottom: 14px;
+}
+.academy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.academy-btn {
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+}
+.academy-btn.danger-opt:hover { border-color: var(--coral); color: var(--coral); }
+.academy-btn.safe-opt:hover { border-color: var(--mint); color: var(--mint); }
+.academy-feedback {
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.academy-feedback.correct {
+  background: rgba(112, 221, 189, 0.1);
+  border: 1px solid rgba(112, 221, 189, 0.35);
+  color: var(--mint);
+}
+.academy-feedback.wrong {
+  background: rgba(255, 206, 119, 0.1);
+  border: 1px solid rgba(255, 206, 119, 0.35);
+  color: var(--amber);
+}
+.academy-feedback p { margin: 4px 0 0; color: var(--text); }
+.academy-nav { display: flex; gap: 10px; justify-content: space-between; }
+
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-top: 20px;
+}
+.insight-card {
+  padding: 18px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(11, 28, 49, 0.92), rgba(8, 20, 36, 0.92));
+  border: 1px solid var(--line);
+}
+.insight-card span {
+  display: block;
+  font-size: 11px;
+  color: var(--text2);
+  margin-bottom: 8px;
+}
+.insight-card strong {
+  display: block;
+  font: 800 28px/1.1 Manrope, sans-serif;
+  background: linear-gradient(135deg, var(--teal), var(--purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 6px;
+}
+.insight-card small { font-size: 11px; color: var(--muted); line-height: 1.45; }
+
+.ps-app[data-theme="light"] .breakdown-box,
+.ps-app[data-theme="light"] .academy-card,
+.ps-app[data-theme="light"] .insight-card {
+  background: #ffffff;
+  border-color: rgba(15, 34, 54, 0.14);
+}
+.ps-app[data-theme="light"] .academy-prompt {
+  background: #f4f7fb;
+  color: #0f2236;
+}
+@media (max-width: 900px) {
+  .insights-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .insights-grid { grid-template-columns: 1fr; }
+}

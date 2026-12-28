@@ -7,10 +7,10 @@ from pathlib import Path
 
 import joblib
 
+from app.detectors.scanner import _extract_message_urls
 from app.ml.features import url_features
 
 MODEL_PATH = Path("app/ml/models/phishing_mlp.joblib")
-URL_PATTERN = re.compile(r"(?:https?://|www\.)[^\s]+", flags=re.IGNORECASE)
 
 
 @lru_cache(maxsize=2)
@@ -22,7 +22,7 @@ def predict_url_probability(content: str, content_type: str, model_path: Path = 
     """Return phishing probability in [0, 1] for a URL or message URLs, or None if unavailable."""
     if not model_path.exists():
         return None
-    urls = [content.strip()] if content_type == "url" else URL_PATTERN.findall(content)
+    urls = [content.strip()] if content_type == "url" else _extract_message_urls(content)
     if not urls:
         return None
     try:

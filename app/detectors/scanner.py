@@ -96,6 +96,40 @@ MESSAGE_SCAM_RULES: list[tuple[str, int, re.Pattern[str], str]] = [
 _URGENCY_RE = re.compile(r"\b(today|immediately|within \d+ hours?|last chance)\b", flags=re.IGNORECASE)
 _SENSITIVE_INFO_RE = re.compile(r"\b(otp|cvv|pin|password)\b", flags=re.IGNORECASE)
 _ZERO_WIDTH_RE = re.compile(r"[\u200b\u200c\u200d\u2060\ufeff]")
+_URL_LURE_TOKENS = (
+    "verify",
+    "login",
+    "signin",
+    "secure",
+    "security",
+    "kyc",
+    "update",
+    "alert",
+    "bank",
+    "pay",
+    "auth",
+    "support",
+    "account",
+    "online",
+    "netbanking",
+    "refund",
+    "reward",
+    "help",
+    "desk",
+    "care",
+    "service",
+    "portal",
+    "bill",
+    "official",
+    "app",
+    "india",
+)
+_BRAND_LURE_ALT = "|".join(_URL_LURE_TOKENS)
+_SUSPICIOUS_WORD_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (word, re.compile(rf"(?<![a-z0-9]){re.escape(word)}(?![a-z0-9])"))
+    for word in sorted(SUSPICIOUS_WORDS)
+)
+_MULTI_PART_TLDS = (".co.in", ".gov.in", ".bank.in", ".org.in", ".ac.in", ".net.in", ".co.uk", ".org.uk", ".com.au")
 _UPI_URI_RE = re.compile(r"upi://pay\?[^\s]+", flags=re.IGNORECASE)
 _UPI_TRAP_WORDS_RE = re.compile(
     r"\b(refund|cashback|prize|lottery|reward|claim|winner|receive|reversal)\b",
@@ -139,6 +173,34 @@ def _is_ip(hostname: str) -> bool:
 def _is_official_host(host: str, official_domains: tuple[str, ...]) -> bool:
     """Return True if host matches an official domain or one of its subdomains."""
     return any(host == domain or host.endswith(f".{domain}") for domain in official_domains)
+
+
+def _registrable_domain(host: str) -> str:
+    """Extract an approximate registrable domain for same-org comparisons offline."""
+    cleaned = host.lower().strip(".")
+    if not cleaned or _is_ip(cleaned):
+        return cleaned
+    parts = [p for p in cleaned.split(".") if p]
+    if len(parts) <= 2:
+        return cleaned
+    if any(cleaned.endswith(suffix) for suffix in _MULTI_PART_TLDS) and len(parts) >= 3:
+        return ".".join(parts[-3:])
+    return ".".join(parts[-2:])
+
+
+def _matches_brand_impersonation(host: str, brand: str) -> bool:
+    """Match brand at domain token boundaries or paired with lure tokens (avoids taxis/amazonas FPs)."""
+    escaped = re.escape(brand)
+    if re.search(rf"(?:^|[.-]){escaped}(?:$|[.-])", host):
+        return True
+    if re.search(rf"(?:{escaped}(?:{_BRAND_LURE_ALT})|(?:{_BRAND_LURE_ALT}){escaped})", host):
+        return True
+    return False
+
+
+def _match_suspicious_words(text: str) -> list[str]:
+    """Return suspicious terms matched on alphanumeric token boundaries."""
+    return [word for word, pat in _SUSPICIOUS_WORD_PATTERNS if pat.search(text)]
 
 
 def _extract_message_urls(message: str) -> list[str]:
@@ -246,7 +308,7 @@ def _url_findings(url: str) -> tuple[list[tuple[str, str, int, str]], dict[str, 
         findings.append(("url_no_https", "url", 15, "The link does not use HTTPS, so its connection may not be protected."))
         matched.append("http://")
     if host and _is_ip(host):
-        findings.append(("url_raw_ip", "url", 30, "The link uses a raw IP address instead of a normal website name."))
+        findings.append(("url_raw_ip", "url", 40, "The link uses a raw IP address instead of a normal website name."))
         matched.append(host)
     if facts["port"] != "Not specified":
         findings.append(("url_explicit_port", "url", 10, f"The link specifies an explicit port (:{facts['port']}), which is uncommon for standard websites."))
@@ -280,12 +342,12 @@ def _url_findings(url: str) -> tuple[list[tuple[str, str, int, str]], dict[str, 
         findings.append(("url_excessive_length", "url", 10, "The link is unusually long, which can be used to hide a misleading destination."))
     if "%" in candidate or "@" in candidate:
         findings.append(("url_obfuscation_chars", "url", 15, "The link contains encoded characters or an @ symbol that can obscure the true destination."))
-    if host.count(".") >= 3:
+    if host.count(".") >= 3 and not _is_ip(host):
         findings.append(("url_many_subdomains", "url", 10, "The link has many subdomains, a pattern often used to imitate trusted sites."))
     if host.count("-") >= 2:
         findings.append(("url_hyphen_stacking", "url", 15, "The website domain contains multiple hyphens, a common trick used to make fake links look official."))
     for brand, official_domains in BRAND_OFFICIAL_DOMAINS.items():
-        if brand in host and not _is_official_host(host, official_domains):
+        if _matches_brand_impersonation(host, brand) and not _is_official_host(host, official_domains):
             findings.append(
                 (
                     "url_brand_impersonation",
@@ -296,7 +358,7 @@ def _url_findings(url: str) -> tuple[list[tuple[str, str, int, str]], dict[str, 
             )
             matched.append(brand)
             break
-    word_hits = sorted(word for word in SUSPICIOUS_WORDS if word in full_url)
+    word_hits = _match_suspicious_words(full_url)
     if word_hits:
         findings.append(
             (
@@ -386,7 +448,11 @@ def _inspect_email_headers(message: str) -> tuple[list[tuple[str, str, int, str]
     findings: list[tuple[str, str, int, str]] = []
     matched: list[str] = []
 
-    if from_domain and reply_domain and from_domain != reply_domain:
+    from_base = _registrable_domain(from_domain)
+    reply_base = _registrable_domain(reply_domain)
+    return_base = _registrable_domain(return_domain)
+
+    if from_domain and reply_domain and from_base != reply_base:
         findings.append(
             (
                 "email_reply_to_mismatch",
@@ -397,7 +463,7 @@ def _inspect_email_headers(message: str) -> tuple[list[tuple[str, str, int, str]
         )
         matched.extend([from_domain, reply_domain])
 
-    if from_domain and return_domain and from_domain != return_domain:
+    if from_domain and return_domain and from_base != return_base:
         findings.append(
             (
                 "email_return_path_mismatch",
@@ -431,7 +497,6 @@ def _inspect_email_headers(message: str) -> tuple[list[tuple[str, str, int, str]
 def _message_findings(
     message: str,
 ) -> tuple[list[tuple[str, str, int, str]], dict[str, Any] | None, list[str], dict[str, str] | None, dict[str, Any] | None]:
-    lowered = message.lower()
     findings: list[tuple[str, str, int, str]] = []
     matched: list[str] = []
     upi_details: dict[str, str] | None = None
@@ -446,8 +511,11 @@ def _message_findings(
                 "Contains invisible zero-width characters, a trick used to bypass text filters.",
             )
         )
+    # Strip invisible zero-width characters before running downstream keyword/scam checks.
+    normalized_message = _ZERO_WIDTH_RE.sub("", message)
+    lowered = normalized_message.lower()
 
-    hits = sorted(word for word in SUSPICIOUS_WORDS if word in lowered)
+    hits = _match_suspicious_words(lowered)
     if hits:
         findings.append(
             (
@@ -473,25 +541,38 @@ def _message_findings(
 
     matched_categories: set[str] = set()
     for category, weight, pattern, reason in MESSAGE_SCAM_RULES:
-        category_hits = pattern.findall(message)
+        category_hits = pattern.findall(normalized_message)
         if category_hits:
             matched_categories.add(category)
             findings.append((f"msg_{category}", "message", weight, reason))
             matched.extend(category_hits)
 
-    upi_uris = _UPI_URI_RE.findall(message)
-    for idx, upi_uri in enumerate(upi_uris):
-        u_findings, u_details, u_matched = _inspect_upi_intent(upi_uri, message)
-        if idx == 0:
+    upi_uris = _UPI_URI_RE.findall(normalized_message)
+    seen_upi: set[str] = set()
+    for upi_uri in upi_uris:
+        upi_key = upi_uri.lower()
+        if upi_key in seen_upi:
+            continue
+        seen_upi.add(upi_key)
+        u_findings, u_details, u_matched = _inspect_upi_intent(upi_uri, normalized_message)
+        if upi_details is None:
             upi_details = u_details
         findings.extend(u_findings)
         matched.extend(u_matched)
 
-    e_findings, email_headers, e_matched = _inspect_email_headers(message)
+    e_findings, email_headers, e_matched = _inspect_email_headers(normalized_message)
     findings.extend(e_findings)
     matched.extend(e_matched)
 
-    urls = _extract_message_urls(message)
+    raw_urls = _extract_message_urls(normalized_message)
+    urls: list[str] = []
+    seen_urls: set[str] = set()
+    for url in raw_urls:
+        url_key = url.lower()
+        if url_key not in seen_urls:
+            seen_urls.add(url_key)
+            urls.append(url)
+
     primary_url_facts: dict[str, Any] | None = None
     for idx, url in enumerate(urls):
         url_findings, facts, url_matched = _url_findings(url)
@@ -546,13 +627,21 @@ def _build_technical_details(
     }
 
 
+def _looks_like_url(content: str) -> bool:
+    """Distinguish URL-like tokens from plain single words (e.g. 'hello' or 'urgent')."""
+    if " " in content or "\n" in content or "\t" in content:
+        return False
+    lowered = content.lower()
+    if lowered.startswith("upi://"):
+        return False
+    if not re.fullmatch(r"(?:[a-zA-Z][a-zA-Z0-9+.-]*://)?[^\s/]+(?:/[^\s]*)?", content):
+        return False
+    return "://" in content or "." in content or content.startswith("[")
+
+
 def scan(content: str) -> ScanResult:
     content = content.strip()
-    looks_like_url = (
-        bool(re.fullmatch(r"(?:https?://)?[^\s/]+(?:/[^\s]*)?", content))
-        and " " not in content
-        and not content.lower().startswith("upi://")
-    )
+    looks_like_url = _looks_like_url(content)
     upi_details: dict[str, str] | None = None
     email_headers: dict[str, Any] | None = None
     if looks_like_url:

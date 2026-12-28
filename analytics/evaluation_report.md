@@ -1,52 +1,56 @@
 # PhishShield MLP Evaluation Report
 
-- **Evaluated at (UTC):** 2026-11-27T16:19:47.742923+00:00
-- **Dataset:** `data/processed/phishing_urls.csv` (355370 total across 219094 base domains: 284457 train / 70913 test; benign URLs with paths: 38.9%)
-- **Split Strategy:** GroupShuffleSplit by base domain (80/20, random_state=42)
-- **Model:** `StandardScaler` + `MLPClassifier(hidden_layer_sizes=(16, 8), max_iter=200, early_stopping=True)` over 14 lexical URL features
+- **Evaluated at (UTC):** 2026-12-28T13:58:57.707463+00:00
+- **Dataset:** `data/processed/phishing_urls.csv` (355370 total across 164923 registrable domains: 246668 train / 54732 val / 53970 test; benign URLs with paths: 38.9%)
+- **Split Strategy:** GroupShuffleSplit by registrable domain (70/15/15 train/val/test, random_state=42)
+- **Model:** `StandardScaler` + `MLPClassifier(hidden_layer_sizes=(32, 16), max_iter=120, early_stopping=True)` over 26 offline lexical URL features
+- **Calibration:** none (raw MLP lower Brier) (val Brier raw=`0.0112`, calibrated=`0.0114`)
 - **Behavioral Sanity Probes Passed:** True
 
-## Held-Out Domain-Grouped Metrics (Threshold = 0.5)
+## Held-Out Registrable-Domain Metrics (Threshold = 0.5)
 
 | Metric | Value |
 | --- | --- |
-| Accuracy | 0.9490 |
-| Precision | 0.9465 |
-| Recall | 0.8665 |
-| F1 Score | 0.9048 |
-| False-Positive Rate (FPR) | 0.0190 |
-| False-Negative Rate (FNR) | 0.1335 |
+| Accuracy | 0.9844 |
+| Precision | 0.9968 |
+| Recall | 0.9482 |
+| F1 Score | 0.9719 |
+| False-Positive Rate (FPR) | 0.0012 |
+| False-Negative Rate (FNR) | 0.0518 |
+| ROC-AUC | 0.9903 |
+| PR-AUC | 0.9875 |
+| Brier Score | 0.0139 |
 
 ## Confusion Matrix
 
-- True Negatives (Benign -> Benign): 50116
-- False Positives (Benign -> Phishing): 971
-- False Negatives (Phishing -> Benign): 2646
-- True Positives (Phishing -> Phishing): 17180
+- True Negatives (Benign -> Benign): 38586
+- False Positives (Benign -> Phishing): 47
+- False Negatives (Phishing -> Benign): 795
+- True Positives (Phishing -> Phishing): 14542
 
-## Original vs. Augmented Breakdown (Held-Out Domain Split)
+## Original vs. Augmented Breakdown (Held-Out Registrable-Domain Split)
 
 | Subset | Accuracy | Precision | Recall | F1 | FPR | FNR |
 | --- | --- | --- | --- | --- | --- | --- |
-| Original UCI rows (`46878`) | 0.9429 | 0.9983 | 0.8665 | 0.9278 | 0.0011 | 0.1335 |
-| Augmented benign rows (`24035`) | 0.9608 | — | — | — | 0.0392 | — |
+| Original UCI rows (`35784`) | 0.9774 | 0.9990 | 0.9482 | 0.9729 | 0.0007 | 0.0518 |
+| Augmented benign rows (`18186`) | 0.9982 | — | — | — | 0.0018 | — |
 
 ## Precision / Recall Across Decision Thresholds
 
 | Threshold | Precision | Recall | F1 Score | FPR | FNR |
 | --- | --- | --- | --- | --- | --- |
-| 0.1 | 0.7775 | 0.9590 | 0.8588 | 0.1065 | 0.0410 |
-| 0.2 | 0.8482 | 0.9422 | 0.8927 | 0.0655 | 0.0578 |
-| 0.3 | 0.8675 | 0.9335 | 0.8993 | 0.0553 | 0.0665 |
-| 0.4 | 0.8828 | 0.9229 | 0.9024 | 0.0475 | 0.0771 |
-| 0.5 | 0.9465 | 0.8665 | 0.9048 | 0.0190 | 0.1335 |
-| 0.6 | 0.9756 | 0.8240 | 0.8934 | 0.0080 | 0.1760 |
-| 0.7 | 0.9811 | 0.8154 | 0.8906 | 0.0061 | 0.1846 |
-| 0.8 | 0.9857 | 0.8032 | 0.8851 | 0.0045 | 0.1968 |
-| 0.9 | 0.9908 | 0.7805 | 0.8732 | 0.0028 | 0.2195 |
+| 0.1 | 0.9722 | 0.9611 | 0.9667 | 0.0109 | 0.0389 |
+| 0.2 | 0.9900 | 0.9553 | 0.9724 | 0.0038 | 0.0447 |
+| 0.3 | 0.9941 | 0.9523 | 0.9728 | 0.0023 | 0.0477 |
+| 0.4 | 0.9958 | 0.9501 | 0.9724 | 0.0016 | 0.0499 |
+| 0.5 | 0.9968 | 0.9482 | 0.9719 | 0.0012 | 0.0518 |
+| 0.6 | 0.9977 | 0.9458 | 0.9710 | 0.0009 | 0.0542 |
+| 0.7 | 0.9980 | 0.9437 | 0.9701 | 0.0008 | 0.0563 |
+| 0.8 | 0.9986 | 0.9407 | 0.9688 | 0.0005 | 0.0593 |
+| 0.9 | 0.9994 | 0.9356 | 0.9665 | 0.0002 | 0.0644 |
 
 ## Previous Stratified Split Baseline (Archived)
 
 Preserved in `analytics/evaluation_metrics_stratified.json`: accuracy=0.9475, precision=0.9327, recall=0.8779, f1=0.9045, fpr=0.0250, fnr=0.1221.
 
-> Note: The classifier uses strictly lexical URL features without fetching pages. Its probability (`ml_probability`) is exposed strictly as a supporting confidence signal alongside explainable rule findings and never lowers a rule-derived risk score.
+> Note: The classifier uses strictly offline lexical URL features without fetching pages. Its calibrated probability (`ml_probability`) is exposed strictly as a supporting confidence signal alongside explainable rule findings and never lowers or overrides a rule-derived risk score.

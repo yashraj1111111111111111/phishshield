@@ -33,32 +33,32 @@ const MOCKS_BY_LANG = {
       },
     },
     suspicious: {
-      scan_reference: "261127000102", risk_score: 46, risk_level: "Suspicious", content_type: "url",
-      reasons: ["The domain contains a brand-like name with an unusual extra word.", "The URL includes a sign-in path that may be used to collect credentials."],
-      explanation: "This link has a few warning signs. The address resembles a familiar service, but the domain is not that service's official domain. Do not enter a password or payment details.",
+      scan_reference: "261127000102", risk_score: 30, risk_level: "Suspicious", content_type: "url",
+      reasons: ["Contains a well-known brand or service name ('paypal') inside an unofficial web address to impersonate a trusted organization."],
+      explanation: "This link has warning signs. The address resembles a familiar service, but the domain is not that service's official domain. Do not enter a password or payment details.",
       ml_probability: 0.71, campaign_detected: false,
       technical_details: {
         parsed_host: "paypal-verify.example", host_type: "domain", port: "Not specified",
         scheme: "https", https: "yes", top_level_domain: ".example", url_length: 43, subdomain_count: 0,
-        detected_url_indicators: ["Contains a well-known brand or service name ('paypal') inside an unofficial web address."],
+        detected_url_indicators: ["Contains a well-known brand or service name ('paypal') inside an unofficial web address to impersonate a trusted organization."],
         detected_message_indicators: [],
-        triggered_rules: [{ rule_id: "url_brand_impersonation", category: "url", score: 30, reason: "Contains a well-known brand or service name ('paypal') inside an unofficial web address." }],
+        triggered_rules: [{ rule_id: "url_brand_impersonation", category: "url", score: 30, reason: "Contains a well-known brand or service name ('paypal') inside an unofficial web address to impersonate a trusted organization." }],
       },
     },
     dangerous: {
-      scan_reference: "261127000103", risk_score: 94, risk_level: "Dangerous", content_type: "message",
-      reasons: ["Creates urgency with a KYC-expiry threat.", "Requests an OTP, which should never be shared with another person.", "Uses a raw IP address instead of a recognizable organization domain."],
+      scan_reference: "261127000103", risk_score: 85, risk_level: "Dangerous", content_type: "message",
+      reasons: ["The message asks for sensitive authentication or payment information.", "The link uses a raw IP address instead of a normal website name.", "The link does not use HTTPS, so its connection may not be protected."],
       explanation: "This message is very likely to be a scam. It pressures you to act quickly and asks for your OTP. Do not reply, share a code, or use the link. Contact the organization using its official app or a number you already trust.",
       ml_probability: 0.98, campaign_detected: true,
       technical_details: {
         parsed_host: "198.51.100.42", host_type: "ip_address", port: "Not specified",
         scheme: "http", https: "no", top_level_domain: "Not applicable (IP address)", url_length: 30, subdomain_count: 0,
-        detected_url_indicators: ["The link does not use HTTPS.", "The link uses a raw IP address instead of a normal website name."],
+        detected_url_indicators: ["The link does not use HTTPS, so its connection may not be protected.", "The link uses a raw IP address instead of a normal website name."],
         detected_message_indicators: ["The message asks for sensitive authentication or payment information."],
         triggered_rules: [
           { rule_id: "msg_sensitive_info", category: "message", score: 30, reason: "The message asks for sensitive authentication or payment information." },
-          { rule_id: "url_raw_ip", category: "url", score: 30, reason: "The link uses a raw IP address instead of a normal website name." },
-          { rule_id: "url_no_https", category: "url", score: 15, reason: "The link does not use HTTPS." },
+          { rule_id: "url_raw_ip", category: "url", score: 40, reason: "The link uses a raw IP address instead of a normal website name." },
+          { rule_id: "url_no_https", category: "url", score: 15, reason: "The link does not use HTTPS, so its connection may not be protected." },
         ],
       },
     },
@@ -76,8 +76,8 @@ const MOCKS_BY_LANG = {
       },
     },
     suspicious: {
-      scan_reference: "261127000102", risk_score: 46, risk_level: "Suspicious", content_type: "url",
-      reasons: ["डोमेन में किसी जाने-पहचाने ब्रांड जैसा नाम और एक असामान्य अतिरिक्त शब्द है।", "URL में साइन-इन पेज जैसा रास्ता है जिसका उपयोग लॉगिन जानकारी चुराने के लिए हो सकता है।"],
+      scan_reference: "261127000102", risk_score: 30, risk_level: "Suspicious", content_type: "url",
+      reasons: ["अनधिकृत वेब पते में एक प्रसिद्ध ब्रांड ('paypal') का नाम शामिल है।"],
       explanation: "इस लिंक में कुछ चेतावनी के संकेत हैं। पता किसी जानी-मानी सेवा जैसा दिखता है, लेकिन यह उसका आधिकारिक डोमेन नहीं है। पासवर्ड या भुगतान जानकारी दर्ज न करें।",
       ml_probability: 0.71, campaign_detected: false,
       technical_details: {
@@ -85,12 +85,12 @@ const MOCKS_BY_LANG = {
         scheme: "https", https: "yes", top_level_domain: ".example", url_length: 43, subdomain_count: 0,
         detected_url_indicators: ["अनधिकृत वेब पते में एक प्रसिद्ध ब्रांड ('paypal') का नाम शामिल है।"],
         detected_message_indicators: [],
-        triggered_rules: [{ rule_id: "url_brand_impersonation", category: "url", score: 30, reason: "Unrecognized domain containing brand 'paypal'." }],
+        triggered_rules: [{ rule_id: "url_brand_impersonation", category: "url", score: 30, reason: "अनधिकृत वेब पते में एक प्रसिद्ध ब्रांड ('paypal') का नाम शामिल है।" }],
       },
     },
     dangerous: {
-      scan_reference: "261127000103", risk_score: 94, risk_level: "Dangerous", content_type: "message",
-      reasons: ["KYC बंद होने की धमकी देकर जल्दबाज़ी का दबाव बनाता है।", "OTP माँगता है, जिसे कभी किसी के साथ साझा नहीं करना चाहिए।", "आधिकारिक वेबसाइट के बजाय सीधे IP नंबर का उपयोग करता है।"],
+      scan_reference: "261127000103", risk_score: 85, risk_level: "Dangerous", content_type: "message",
+      reasons: ["OTP या संवेदनशील जानकारी माँगता है।", "आधिकारिक वेबसाइट के बजाय सीधे IP पते का उपयोग करता है।", "लिंक सुरक्षित HTTPS का उपयोग नहीं करता।"],
       explanation: "यह संदेश धोखाधड़ी (स्कैम) होने की पूरी संभावना है। यह तुरंत कार्रवाई करने का दबाव डालता है और OTP माँगता है। जवाब न दें, कोड साझा न करें और लिंक न खोलें। सीधे आधिकारिक ऐप या भरोसेमंद नंबर से संपर्क करें।",
       ml_probability: 0.98, campaign_detected: true,
       technical_details: {
@@ -99,9 +99,9 @@ const MOCKS_BY_LANG = {
         detected_url_indicators: ["लिंक HTTPS का उपयोग नहीं करता।", "सीधे IP पते का उपयोग करता है।"],
         detected_message_indicators: ["OTP या संवेदनशील जानकारी माँगता है।"],
         triggered_rules: [
-          { rule_id: "msg_sensitive_info", category: "message", score: 30, reason: "Sensitive authentication info requested." },
-          { rule_id: "url_raw_ip", category: "url", score: 30, reason: "Raw IP address in URL." },
-          { rule_id: "url_no_https", category: "url", score: 15, reason: "Non-HTTPS scheme." },
+          { rule_id: "msg_sensitive_info", category: "message", score: 30, reason: "OTP या संवेदनशील जानकारी माँगता है।" },
+          { rule_id: "url_raw_ip", category: "url", score: 40, reason: "आधिकारिक वेबसाइट के बजाय सीधे IP पते का उपयोग करता है।" },
+          { rule_id: "url_no_https", category: "url", score: 15, reason: "लिंक सुरक्षित HTTPS का उपयोग नहीं करता।" },
         ],
       },
     },
@@ -741,6 +741,122 @@ function getPlaybookSteps(result, lang) {
   return steps;
 }
 
+/* ── Academy (Strictly Fictional RFC-Safe Simulations) ────────────────────── */
+const ACADEMY_SCENARIOS = [
+  {
+    id: "sms_kyc",
+    kind: "scam",
+    channel: "SMS",
+    prompt: {
+      en: "Example Bank Alert: Your KYC expires tonight. Update now at http://198.51.100.42/kyc and reply with your OTP.",
+      hi: "उदाहरण बैंक अलर्ट: आपका KYC आज रात बंद हो जाएगा। http://198.51.100.42/kyc पर अपडेट करें और OTP भेजें।",
+    },
+    technique: { en: "Urgency + Raw IP + OTP theft", hi: "जल्दबाज़ी + सीधा IP + OTP चोरी" },
+    explain: {
+      en: "Real banks never ask for your OTP over SMS or use a raw IP address instead of their official domain.",
+      hi: "असली बैंक कभी SMS पर OTP नहीं माँगते और न ही आधिकारिक डोमेन के बजाय सीधे IP पते का उपयोग करते हैं।",
+    },
+  },
+  {
+    id: "upi_trap",
+    kind: "scam",
+    channel: "UPI",
+    prompt: {
+      en: "Congrats! You won Rs. 1,500 cashback. Open upi://pay?pa=reward-desk@example&am=1500&tn=ClaimRefund and enter your UPI PIN to receive money.",
+      hi: "बधाई! आपको ₹1,500 कैशबैक मिला है। पैसे पाने के लिए upi://pay?pa=reward-desk@example&am=1500&tn=ClaimRefund खोलें और UPI PIN डालें।",
+    },
+    technique: { en: "UPI collect / cashback trap", hi: "UPI कैशबैक / PIN जाल" },
+    explain: {
+      en: "Entering your UPI PIN always sends money out of your account. You never need a PIN or QR scan to receive money.",
+      hi: "UPI PIN डालने से हमेशा आपके खाते से पैसे कटते हैं। पैसे प्राप्त करने के लिए कभी भी PIN या QR स्कैन की ज़रूरत नहीं होती।",
+    },
+  },
+  {
+    id: "official_notice",
+    kind: "legit",
+    channel: "Email",
+    prompt: {
+      en: "From: statements@example.com — Your monthly e-statement is ready. Sign in directly through the bookmarked Example Bank app. We never ask for OTP or PIN.",
+      hi: "From: statements@example.com — आपका मासिक स्टेटमेंट तैयार है। सीधे आधिकारिक ऐप में लॉगिन करके देखें। हम कभी OTP या PIN नहीं माँगते।",
+    },
+    technique: { en: "No pressure, official channel reminder", hi: "बिना दबाव व आधिकारिक ऐप निर्देश" },
+    explain: {
+      en: "No urgent threats, no suspicious links, and it tells you to use the official app directly. Still verify independently before acting on sensitive account notices.",
+      hi: "इसमें कोई दबाव, संदिग्ध लिंक या OTP माँग नहीं है। फिर भी महत्वपूर्ण सूचनाओं की पुष्टि हमेशा आधिकारिक ऐप से करें।",
+    },
+  },
+  {
+    id: "digital_arrest",
+    kind: "scam",
+    channel: "Call Script",
+    prompt: {
+      en: "Notice: A parcel in your name was seized by customs. Stay on video call for 'digital arrest' and transfer a verification deposit immediately.",
+      hi: "नोटिस: आपके नाम का पार्सल कस्टम ने पकड़ा है। 'डिजिटल अरेस्ट' के लिए वीडियो कॉल पर रहें और तुरंत जाँच राशि ट्रांसफर करें।",
+    },
+    technique: { en: "Authority impersonation & fear", hi: "सरकारी डर व डिजिटल अरेस्ट ठगी" },
+    explain: {
+      en: "Law enforcement never conducts 'digital arrests' or demands deposits over video calls. Hang up and call 1930 if threatened.",
+      hi: "पुलिस या एजेंसी कभी वीडियो कॉल पर 'डिजिटल अरेस्ट' या पैसे की माँग नहीं करती। तुरंत कॉल काटें और ज़रूरत हो तो 1930 पर कॉल करें।",
+    },
+  },
+  {
+    id: "lookalike_url",
+    kind: "scam",
+    channel: "Link",
+    prompt: {
+      en: "https://paypal-verify-login.example/account/confirm — Please sign in to prevent suspension.",
+      hi: "https://paypal-verify-login.example/account/confirm — खाता बंद होने से बचाने के लिए साइन इन करें।",
+    },
+    technique: { en: "Brand lookalike & hyphen stacking", hi: "नकली ब्रांड नाम व हाइफ़न चाल" },
+    explain: {
+      en: "The brand name 'paypal' sits inside an unofficial domain with multiple hyphens—always check the actual registrable domain before the first slash.",
+      hi: "'paypal' शब्द एक अनधिकृत डोमेन में छिपाया गया है। हमेशा पहले स्लैश से पहले असली मुख्य डोमेन जाँचें।",
+    },
+  },
+  {
+    id: "spoof_eml",
+    kind: "scam",
+    channel: "Email Header",
+    prompt: {
+      en: "From: help@example.com | Reply-To: urgent@example-reset.xyz | Auth: SPF=fail, DMARC=fail",
+      hi: "From: help@example.com | Reply-To: urgent@example-reset.xyz | Auth: SPF=fail, DMARC=fail",
+    },
+    technique: { en: "Reply-To spoofing & failed auth", hi: "Reply-To स्पूफिंग व SPF/DMARC फेल" },
+    explain: {
+      en: "Replies are silently redirected to a different domain (.xyz) and SPF/DMARC checks failed—strong evidence of sender spoofing.",
+      hi: "जवाब किसी अलग (.xyz) डोमेन पर जाते हैं और SPF/DMARC जाँच विफल है—यह नकली प्रेषक का मज़बूत संकेत है।",
+    },
+  },
+];
+
+/* Fallback snapshot strictly matching analytics/benchmark_metrics.json & evaluation_metrics.json */
+const FALLBACK_BENCHMARKS = {
+  source: "Measured on data/processed/phishing_urls.csv (355,370 rows; 164,923 registrable domains)",
+  leakage_pct: 21.16,
+  rule_precision_25: 0.997,
+  rule_recall_25: 0.3497,
+  rule_fpr_25: 0.0004,
+  ml_precision: 0.9968,
+  ml_recall: 0.9482,
+  ml_f1: 0.9719,
+  ml_fpr: 0.0012,
+  ml_roc_auc: 0.9903,
+  ml_brier: 0.0139,
+  diagnostic_acc: 1.0,
+  diagnostic_count: 35,
+};
+
+function computeRiskBreakdown(result) {
+  const rules = result?.technical_details?.triggered_rules || [];
+  const totals = { url: 0, message: 0, combo: 0, campaign: 0 };
+  for (const r of rules) {
+    const cat = r.category === "url" ? "url" : r.category === "combo" ? "combo" : r.category === "campaign" ? "campaign" : "message";
+    totals[cat] += Number(r.score) || 0;
+  }
+  const sum = Object.values(totals).reduce((a, b) => a + b, 0);
+  return { totals, sum, rules };
+}
+
 /* ══════════════════════════════════════════════════════════════════════════ */
 export default function PhishShield() {
   const [content,  setContent]  = useState("");
@@ -762,6 +878,9 @@ export default function PhishShield() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [arsenalFilter, setArsenalFilter] = useState("all");
   const [scannedText, setScannedText] = useState("");
+  const [academyIdx, setAcademyIdx] = useState(0);
+  const [academyAnswers, setAcademyAnswers] = useState({});
+  const [benchmarks, setBenchmarks] = useState(FALLBACK_BENCHMARKS);
   const qrInputRef = useRef(null);
   const emlInputRef = useRef(null);
   const recognitionRef = useRef(null);
@@ -773,9 +892,43 @@ export default function PhishShield() {
   }, [theme]);
 
   useEffect(() => {
-    if (!API_URL || API_URL.includes("127.0.0.1") || API_URL.includes("localhost")) return;
-    const base = String(API_URL).replace(/\/+$/, "");
-    fetch(`${base}/health`, { method: "GET" }).catch(() => {});
+    if (!sidebarOpen) return undefined;
+    const onKeyDown = (evt) => {
+      if (evt.key === "Escape") setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sidebarOpen]);
+
+  useEffect(() => {
+    const base = String(API_URL || DEFAULT_API_URL).replace(/\/+$/, "");
+    if (API_URL && !API_URL.includes("127.0.0.1") && !API_URL.includes("localhost")) {
+      fetch(`${base}/health`, { method: "GET" }).catch(() => {});
+    }
+    fetch(`${base}/api/benchmarks`, { method: "GET" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const ds = data?.dataset_benchmark;
+        const diag = data?.diagnostic_suite;
+        if (ds?.rule_engine_only && ds?.ml_existing_model) {
+          setBenchmarks({
+            source: `Measured on ${ds.dataset_path} (${ds.total_records.toLocaleString()} rows; ${ds.unique_registrable_domains.toLocaleString()} registrable domains)`,
+            leakage_pct: Number(((ds.leakage_audit?.leakage_rate || 0) * 100).toFixed(2)),
+            rule_precision_25: ds.rule_engine_only.overall_at_25.precision,
+            rule_recall_25: ds.rule_engine_only.overall_at_25.recall,
+            rule_fpr_25: ds.rule_engine_only.overall_at_25.false_positive_rate,
+            ml_precision: ds.ml_existing_model.overall_at_0_5.precision,
+            ml_recall: ds.ml_existing_model.overall_at_0_5.recall,
+            ml_f1: ds.ml_existing_model.overall_at_0_5.f1_score,
+            ml_fpr: ds.ml_existing_model.overall_at_0_5.false_positive_rate,
+            ml_roc_auc: ds.ml_existing_model.roc_auc,
+            ml_brier: ds.ml_existing_model.brier_score,
+            diagnostic_acc: diag?.rule_at_25_suspicious?.accuracy ?? 1.0,
+            diagnostic_count: diag?.size ?? 35,
+          });
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const t            = COPY[language]      || COPY.en;
@@ -784,6 +937,16 @@ export default function PhishShield() {
   const tier         = useMemo(() => (activeResult ? getTier(activeResult.risk_score, t) : null), [activeResult, t]);
   const isPreview    = !result && preview !== "rate";
   const playbookSteps = useMemo(() => getPlaybookSteps(activeResult, language), [activeResult, language]);
+  const breakdown    = useMemo(() => computeRiskBreakdown(activeResult), [activeResult]);
+  const currentScenario = ACADEMY_SCENARIOS[academyIdx] || ACADEMY_SCENARIOS[0];
+  const academyScore = useMemo(() => {
+    const entries = Object.entries(academyAnswers);
+    const correct = entries.filter(([id, choice]) => {
+      const item = ACADEMY_SCENARIOS.find((s) => s.id === id);
+      return item && item.kind === choice;
+    }).length;
+    return { answered: entries.length, correct, total: ACADEMY_SCENARIOS.length };
+  }, [academyAnswers]);
 
   function handleLanguageChange(nextLang) {
     setLanguage(nextLang);
@@ -815,10 +978,11 @@ export default function PhishShield() {
       // Submitted text is sent only to the configured analysis API. This app never
       // opens, fetches, previews, or executes a URL found in the submitted content.
       const data = normalizeResult(await submitScan({ content: trimmed, language, apiUrl: API_URL }));
+      const entry = { ...data, _inputText: trimmed };
       setScannedText(trimmed);
-      setResult(data);
+      setResult(entry);
       setPreview("");
-      setRecent(items => [data, ...items.filter(i => i.scan_reference !== data.scan_reference)].slice(0, 4));
+      setRecent(items => [entry, ...items.filter(i => i.scan_reference !== entry.scan_reference)].slice(0, 4));
     } catch (err) {
       if (err?.status === 429) {
         setError({ type: "rate",    message: err.message || t.rateError });
@@ -904,14 +1068,25 @@ export default function PhishShield() {
     if (!file) return;
     try {
       const raw = await file.text();
-      const trimmed = raw.trim().slice(0, 5000);
-      if (!trimmed) {
+      const full = raw.trim();
+      if (!full) {
         setError({ type: "offline", message: t.emlError });
         return;
       }
+      const trimmed = full.slice(0, 5000);
       setContent(trimmed);
       setSelectedDemo(null);
-      setError(null);
+      if (full.length > 5000) {
+        setError({
+          type: "rate",
+          message:
+            language === "hi"
+              ? "फ़ाइल 5,000 अक्षरों से बड़ी थी, इसलिए केवल पहले 5,000 अक्षर (हेडर सहित) जाँच के लिए लोड किए गए हैं।"
+              : `This file is ${full.length.toLocaleString()} characters; only the first 5,000 characters (headers + top body) were loaded for scanning.`,
+        });
+      } else {
+        setError(null);
+      }
     } catch {
       setError({ type: "offline", message: t.emlError });
     }
@@ -1050,6 +1225,7 @@ export default function PhishShield() {
 
   function selectRecent(item) {
     setResult(item);
+    setScannedText(item._inputText || "");
     setPreview("");
     setError(null);
   }
@@ -1488,6 +1664,37 @@ export default function PhishShield() {
                 </div>
               )}
 
+              {/* Evidence Explorer: Score Contribution Breakdown */}
+              {breakdown.rules.length > 0 && (
+                <div className="breakdown-box">
+                  <div className="subsection-heading">
+                    <h4>{language === "hi" ? "स्कोर योगदान (Evidence Explorer)" : "Score contribution breakdown"}</h4>
+                    <span>{breakdown.sum} pts{breakdown.sum > 100 ? " (capped at 100)" : ""}</span>
+                  </div>
+                  <div className="breakdown-stacked" role="img" aria-label="Rule category contribution bar">
+                    {breakdown.totals.url > 0 && (
+                      <span className="bd-seg bd-url" style={{ width: `${(breakdown.totals.url / Math.max(1, breakdown.sum)) * 100}%` }} title={`URL: +${breakdown.totals.url}`}/>
+                    )}
+                    {breakdown.totals.message > 0 && (
+                      <span className="bd-seg bd-msg" style={{ width: `${(breakdown.totals.message / Math.max(1, breakdown.sum)) * 100}%` }} title={`Message: +${breakdown.totals.message}`}/>
+                    )}
+                    {breakdown.totals.combo > 0 && (
+                      <span className="bd-seg bd-combo" style={{ width: `${(breakdown.totals.combo / Math.max(1, breakdown.sum)) * 100}%` }} title={`Combo: +${breakdown.totals.combo}`}/>
+                    )}
+                  </div>
+                  <div className="breakdown-legend">
+                    {breakdown.totals.url > 0 && <span><i className="bd-dot bd-url"/> URL +{breakdown.totals.url}</span>}
+                    {breakdown.totals.message > 0 && <span><i className="bd-dot bd-msg"/> {language === "hi" ? "संदेश" : "Message"} +{breakdown.totals.message}</span>}
+                    {breakdown.totals.combo > 0 && <span><i className="bd-dot bd-combo"/> Combo +{breakdown.totals.combo}</span>}
+                  </div>
+                  <p className="uncertainty-note">
+                    {language === "hi"
+                      ? "नियम स्कोर ज्ञात संकेतों का योग है; ML प्रतिशत केवल पैटर्न समानता है (वास्तविक नुकसान की गारंटी नहीं)। यह जाँच ऑफ़लाइन है और लाइव वेबसाइट नहीं देखती।"
+                      : "Rule score reflects detected indicators; ML similarity is not a guaranteed probability of harm. Zero-click analysis cannot inspect live page content or domain age."}
+                  </p>
+                </div>
+              )}
+
               {/* ML confidence */}
               {activeResult.ml_probability !== null && activeResult.ml_probability !== undefined && (
                 <div className="ml-signal">
@@ -1665,6 +1872,103 @@ export default function PhishShield() {
         </div>
       </section>
 
+      {/* ACADEMY — Interactive Fictional Scam Training ────────────────────── */}
+      <section className="academy-section" id="academy" aria-labelledby="academy-title">
+        <div className="section-title-block">
+          <span className="step-label">{language === "hi" ? "PHISHSHIELD अकादमी · अभ्यास" : "PHISHSHIELD ACADEMY · PRACTICE"}</span>
+          <h2 id="academy-title">{language === "hi" ? "असली नुकसान से पहले ठगी पहचानना सीखें।" : "Spot deception before it costs you."}</h2>
+          <p>
+            {language === "hi"
+              ? "ये सभी उदाहरण पूरी तरह काल्पनिक और सुरक्षित हैं। किसी असली वेबसाइट से नहीं जुड़े।"
+              : "All simulations use strictly fictional, RFC-safe examples and never open external destinations."}
+          </p>
+        </div>
+
+        <div className="academy-card">
+          <div className="academy-meta">
+            <span className="arsenal-badge">{currentScenario.channel} · {academyIdx + 1}/{ACADEMY_SCENARIOS.length}</span>
+            <span className="academy-score">
+              {language === "hi" ? "सही" : "Score"}: <b>{academyScore.correct}/{academyScore.answered}</b>
+              {academyScore.answered > 0 && ` (${Math.round((academyScore.correct / academyScore.answered) * 100)}%)`}
+            </span>
+          </div>
+
+          <p className="academy-prompt">{currentScenario.prompt[language] || currentScenario.prompt.en}</p>
+
+          <div className="academy-actions">
+            <button
+              type="button"
+              className="academy-btn danger-opt"
+              onClick={() => setAcademyAnswers(prev => ({ ...prev, [currentScenario.id]: "scam" }))}
+            >
+              {language === "hi" ? "संदिग्ध / स्कैम" : "Scam / Suspicious"}
+            </button>
+            <button
+              type="button"
+              className="academy-btn safe-opt"
+              onClick={() => setAcademyAnswers(prev => ({ ...prev, [currentScenario.id]: "legit" }))}
+            >
+              {language === "hi" ? "सामान्य लगता है (फिर भी जाँचें)" : "Likely Legitimate (Still Verify)"}
+            </button>
+          </div>
+
+          {academyAnswers[currentScenario.id] && (
+            <div className={`academy-feedback ${academyAnswers[currentScenario.id] === currentScenario.kind ? "correct" : "wrong"}`}>
+              <b>
+                {academyAnswers[currentScenario.id] === currentScenario.kind
+                  ? (language === "hi" ? "सही पहचान!" : "Spot on!")
+                  : (language === "hi" ? "फिर से ध्यान से देखें:" : "Not quite — look closer:")}
+                {" · "}{currentScenario.technique[language] || currentScenario.technique.en}
+              </b>
+              <p>{currentScenario.explain[language] || currentScenario.explain.en}</p>
+            </div>
+          )}
+
+          <div className="academy-nav">
+            <button type="button" className="copy-button" onClick={() => setAcademyIdx(i => (i - 1 + ACADEMY_SCENARIOS.length) % ACADEMY_SCENARIOS.length)}>
+              ← {language === "hi" ? "पिछला" : "Prev"}
+            </button>
+            <button type="button" className="copy-button" onClick={() => { setAcademyAnswers({}); setAcademyIdx(0); }}>
+              {language === "hi" ? "रीसेट" : "Reset"}
+            </button>
+            <button type="button" className="copy-button" onClick={() => setAcademyIdx(i => (i + 1) % ACADEMY_SCENARIOS.length)}>
+              {language === "hi" ? "अगला" : "Next"} →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* INSIGHTS — Verified Measured Benchmarks ──────────────────────────── */}
+      <section className="insights-section" id="insights" aria-labelledby="insights-title">
+        <div className="section-title-block">
+          <span className="step-label">{language === "hi" ? "PHISHSHIELD इनसाइट्स · वास्तविक माप" : "PHISHSHIELD INSIGHTS · MEASURED RESULTS"}</span>
+          <h2 id="insights-title">{language === "hi" ? "हम जो मापते हैं, वही दिखाते हैं।" : "Evidence, including our limitations."}</h2>
+          <p>{benchmarks.source}. {language === "hi" ? "कोई काल्पनिक आँकड़े नहीं।" : "Zero fabricated metrics."}</p>
+        </div>
+        <div className="insights-grid">
+          <article className="insight-card">
+            <span>{language === "hi" ? "नियम इंजन (≥25) सटीकता" : "Rule Engine (≥25) Precision"}</span>
+            <strong>{(benchmarks.rule_precision_25 * 100).toFixed(2)}%</strong>
+            <small>{language === "hi" ? `FPR: ${(benchmarks.rule_fpr_25 * 100).toFixed(2)}% · Recall: ${(benchmarks.rule_recall_25 * 100).toFixed(1)}% (रूढ़िवादी)` : `FPR ${(benchmarks.rule_fpr_25 * 100).toFixed(2)}% · Recall ${(benchmarks.rule_recall_25 * 100).toFixed(1)}% (conservative)`}</small>
+          </article>
+          <article className="insight-card">
+            <span>{language === "hi" ? "26-फ़ीचर MLP F1 स्कोर" : "26-Feature MLP F1"}</span>
+            <strong>{(benchmarks.ml_f1 * 100).toFixed(2)}%</strong>
+            <small>{language === "hi" ? `Precision ${(benchmarks.ml_precision * 100).toFixed(1)}% · Recall ${(benchmarks.ml_recall * 100).toFixed(1)}% · FPR ${(benchmarks.ml_fpr * 100).toFixed(2)}%` : `Prec ${(benchmarks.ml_precision * 100).toFixed(1)}% · Rec ${(benchmarks.ml_recall * 100).toFixed(1)}% · FPR ${(benchmarks.ml_fpr * 100).toFixed(2)}%`}</small>
+          </article>
+          <article className="insight-card">
+            <span>{language === "hi" ? "कैलिब्रेशन व लीकेज जाँच" : "AUC / Brier & Leakage Fix"}</span>
+            <strong>{benchmarks.ml_roc_auc.toFixed(4)}</strong>
+            <small>{language === "hi" ? `Brier ${benchmarks.ml_brier.toFixed(4)} · पुरानी ${benchmarks.leakage_pct}% लीकेज ठीक की गई` : `Brier ${benchmarks.ml_brier.toFixed(4)} · ${benchmarks.leakage_pct}% old split leakage fixed`}</small>
+          </article>
+          <article className="insight-card">
+            <span>{language === "hi" ? "डायग्नोस्टिक सूट" : "Diagnostic Suite"}</span>
+            <strong>{(benchmarks.diagnostic_acc * 100).toFixed(0)}%</strong>
+            <small>{language === "hi" ? `${benchmarks.diagnostic_count} काल्पनिक उदाहरण (असली दुनिया का अनुमान नहीं)` : `${benchmarks.diagnostic_count} RFC-safe cases (regression check only)`}</small>
+          </article>
+        </div>
+      </section>
+
       {/* FOOTER ──────────────────────────────────────────────────────────── */}
       <footer className="footer">
         <div className="footer-brand"><ShieldLogo size={20}/> PhishShield</div>
@@ -1684,10 +1988,9 @@ export default function PhishShield() {
       </button>
 
       {sidebarOpen && (
-        <div className="quick-sidebar-backdrop" onClick={() => setSidebarOpen(false)} aria-hidden="true"/>
-      )}
-
-      <aside className={`quick-sidebar${sidebarOpen ? " open" : ""}`} aria-label={t.quickCheckTitle} aria-hidden={!sidebarOpen}>
+        <>
+          <div className="quick-sidebar-backdrop" onClick={() => setSidebarOpen(false)} aria-hidden="true"/>
+          <aside className="quick-sidebar open" aria-label={t.quickCheckTitle}>
         <div className="quick-sidebar-header">
           <div>
             <span className="step-label">{t.yourCheck}</span>
@@ -1726,13 +2029,6 @@ export default function PhishShield() {
             <div className="input-footer">
               <span><Icon name="lock" size={13}/> {t.textOnlyNote}</span>
               <div className="input-footer-actions">
-                <input
-                  ref={qrInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  onChange={handleQrFileChange}
-                />
                 <button
                   type="button"
                   className={`qr-scan-btn${listening ? " listening" : ""}`}
@@ -1786,7 +2082,9 @@ export default function PhishShield() {
             </div>
           )}
         </div>
-      </aside>
+          </aside>
+        </>
+      )}
 
     </main>
   );

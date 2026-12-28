@@ -1,0 +1,165 @@
+{
+  "generated_at": "2026-12-28T13:58:58.824324+00:00",
+  "diagnostic_suite": {
+    "name": "curated_diagnostic_suite",
+    "size": 35,
+    "note": "Small fictional/RFC-safe diagnostic suite for regression checks; NOT a real-world prevalence estimate.",
+    "rule_at_25_suspicious": {
+      "count": 35,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "false_positive_rate": 0.0,
+      "false_negative_rate": 0.0,
+      "confusion_matrix": {
+        "tn": 18,
+        "fp": 0,
+        "fn": 0,
+        "tp": 17
+      }
+    },
+    "rule_at_60_dangerous": {
+      "count": 35,
+      "accuracy": 0.8286,
+      "precision": 1.0,
+      "recall": 0.6471,
+      "f1_score": 0.7857,
+      "false_positive_rate": 0.0,
+      "false_negative_rate": 0.3529,
+      "confusion_matrix": {
+        "tn": 18,
+        "fp": 0,
+        "fn": 6,
+        "tp": 11
+      }
+    },
+    "failures_at_25": []
+  },
+  "dataset_benchmark": {
+    "dataset_path": "data/processed/phishing_urls.csv",
+    "total_records": 355370,
+    "unique_old_base_domains": 219094,
+    "unique_registrable_domains": 164923,
+    "leakage_audit": {
+      "old_test_rows": 70913,
+      "leaked_registrable_domain_rows": 15006,
+      "leakage_rate": 0.2116
+    },
+    "eval_split": "Strict registrable-domain-grouped test split (sampled deterministically)",
+    "eval_count": 20000,
+    "ml_existing_model": {
+      "note": "Existing committed MLP evaluated on sampled registrable-domain test split (trained earlier with www-only grouping; retrain pending Phase 1 dataset debiasing).",
+      "overall_at_0_5": {
+        "count": 20000,
+        "accuracy": 0.9837,
+        "precision": 0.9961,
+        "recall": 0.9466,
+        "f1_score": 0.9707,
+        "false_positive_rate": 0.0015,
+        "false_negative_rate": 0.0534,
+        "confusion_matrix": {
+          "tn": 14249,
+          "fp": 21,
+          "fn": 306,
+          "tp": 5424
+        }
+      },
+      "original_subset": {
+        "count": 13260,
+        "accuracy": 0.9762,
+        "precision": 0.9983,
+        "recall": 0.9466,
+        "f1_score": 0.9718,
+        "false_positive_rate": 0.0012,
+        "false_negative_rate": 0.0534,
+        "confusion_matrix": {
+          "tn": 7521,
+          "fp": 9,
+          "fn": 306,
+          "tp": 5424
+        }
+      },
+      "augmented_subset": {
+        "count": 6740,
+        "accuracy": 0.9982,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "false_positive_rate": 0.0018,
+        "false_negative_rate": 0.0,
+        "confusion_matrix": {
+          "tn": 6728,
+          "fp": 12,
+          "fn": 0,
+          "tp": 0
+        }
+      },
+      "roc_auc": 0.9899,
+      "pr_auc": 0.987,
+      "brier_score": 0.0146
+    },
+    "rule_engine_only": {
+      "overall_at_25": {
+        "count": 20000,
+        "accuracy": 0.8134,
+        "precision": 0.997,
+        "recall": 0.3497,
+        "f1_score": 0.5178,
+        "false_positive_rate": 0.0004,
+        "false_negative_rate": 0.6503,
+        "confusion_matrix": {
+          "tn": 14264,
+          "fp": 6,
+          "fn": 3726,
+          "tp": 2004
+        }
+      },
+      "overall_at_60": {
+        "count": 20000,
+        "accuracy": 0.7168,
+        "precision": 1.0,
+        "recall": 0.0117,
+        "f1_score": 0.0231,
+        "false_positive_rate": 0.0,
+        "false_negative_rate": 0.9883,
+        "confusion_matrix": {
+          "tn": 14270,
+          "fp": 0,
+          "fn": 5663,
+          "tp": 67
+        }
+      },
+      "original_subset_at_25": {
+        "count": 13260,
+        "accuracy": 0.7187,
+        "precision": 0.998,
+        "recall": 0.3497,
+        "f1_score": 0.518,
+        "false_positive_rate": 0.0005,
+        "false_negative_rate": 0.6503,
+        "confusion_matrix": {
+          "tn": 7526,
+          "fp": 4,
+          "fn": 3726,
+          "tp": 2004
+        }
+      },
+      "augmented_subset_at_25": {
+        "count": 6740,
+        "accuracy": 0.9997,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "false_positive_rate": 0.0003,
+        "false_negative_rate": 0.0,
+        "confusion_matrix": {
+          "tn": 6738,
+          "fp": 2,
+          "fn": 0,
+          "tp": 0
+        }
+      }
+    }
+  }
+}

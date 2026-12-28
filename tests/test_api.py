@@ -255,3 +255,45 @@ def test_fuzzy_message_campaign_without_raw_storage_and_retention_cleanup(client
     assert expired_fps == 0
     assert expired_events == 0
     assert total_scans == 3
+
+
+def test_specialized_endpoints_and_benchmarks(client):
+    test_client, _ = client
+
+    url_res = test_client.post("/api/scan/url", json={"url": "https://www.sbi.co.in", "language": "en"})
+    assert url_res.status_code == 200
+    assert url_res.json()["risk_level"] == "Low Risk"
+
+    msg_res = test_client.post(
+        "/api/scan/message",
+        json={"message": "Enter U\u200bPI P\u200cIN now to receive money", "language": "hi"},
+    )
+    assert msg_res.status_code == 200
+    assert msg_res.json()["risk_level"] == "Dangerous"
+    assert "UPI PIN" in msg_res.json()["explanation"]
+
+    upi_res = test_client.post(
+        "/api/scan/upi",
+        json={"upi_uri": "upi://pay?pa=cashback-desk@okaxis&pn=ElectricityRefund&am=500&tn=Claim%20Cashback", "language": "en"},
+    )
+    assert upi_res.status_code == 200
+    assert upi_res.json()["risk_level"] == "Dangerous"
+
+    bad_upi = test_client.post("/api/scan/upi", json={"upi_uri": "https://example.com", "language": "en"})
+    assert bad_upi.status_code == 422
+
+    eml_res = test_client.post(
+        "/api/scan/email",
+        json={
+            "raw_email": "From: sec@hdfcbank.com\nReply-To: help@hdfc-verify.xyz\nAuthentication-Results: spf=fail",
+            "language": "en",
+        },
+    )
+    assert eml_res.status_code == 200
+    assert eml_res.json()["risk_level"] == "Dangerous"
+
+    bm_res = test_client.get("/api/benchmarks")
+    assert bm_res.status_code == 200
+    bm = bm_res.json()
+    assert "diagnostic_suite" in bm
+    assert "dataset_benchmark" in bm

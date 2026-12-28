@@ -192,3 +192,63 @@ def test_email_header_spoof_analyzer():
     rule_ids = {r["rule_id"] for r in res.technical_details["triggered_rules"]}
     assert {"email_reply_to_mismatch", "email_return_path_mismatch", "email_auth_fail"}.issubset(rule_ids)
     assert res.level == "Dangerous"
+
+
+def test_brand_and_keyword_boundaries_avoid_false_positives():
+    for benign_url in [
+        "https://www.taxis.com",
+        "https://www.amazonas.org",
+        "https://www.example.com/disclaimer",
+        "https://www.example.com/hotspot",
+    ]:
+        res = scan(benign_url)
+        assert res.score == 0, f"Unexpected score for {benign_url}: {res.technical_details['triggered_rules']}"
+        assert res.level == "Low Risk"
+
+    # Real concatenated brand+lure impersonations must still be caught.
+    for spoof in ["https://sbikyc.xyz/login", "https://paypalsecure.com/auth"]:
+        res = scan(spoof)
+        rule_ids = {r["rule_id"] for r in res.technical_details["triggered_rules"]}
+        assert "url_brand_impersonation" in rule_ids, f"Missed brand impersonation on {spoof}"
+
+
+def test_ipv4_not_counted_as_subdomains_and_duplicate_urls_deduped():
+    ip_res = scan("http://198.51.100.42/login")
+    ip_rules = [r["rule_id"] for r in ip_res.technical_details["triggered_rules"]]
+    assert "url_raw_ip" in ip_rules
+    assert "url_many_subdomains" not in ip_rules
+
+    dup_res = scan("Check http://198.51.100.42/login and http://198.51.100.42/login")
+    dup_rules = [r["rule_id"] for r in dup_res.technical_details["triggered_rules"]]
+    assert dup_rules.count("url_raw_ip") == 1
+    assert dup_rules.count("url_no_https") == 1
+    assert "url_many_subdomains" not in dup_rules
+
+
+def test_bare_words_classified_as_message_not_url():
+    for word in ["hello", "urgent"]:
+        res = scan(word)
+        assert res.content_type == "message", f"Expected message for {word!r}, got {res.content_type}"
+
+
+def test_email_same_registrable_domain_not_flagged_as_spoof():
+    eml = (
+        "From: alerts@mail.hdfcbank.com\n"
+        "Reply-To: support@hdfcbank.com\n"
+        "Return-Path: bounce@notify.hdfcbank.com\n"
+        "Your statement is ready."
+    )
+    res = scan(eml)
+    rule_ids = {r["rule_id"] for r in res.technical_details["triggered_rules"]}
+    assert "email_reply_to_mismatch" not in rule_ids
+    assert "email_return_path_mismatch" not in rule_ids
+    assert res.level == "Low Risk"
+
+
+def test_zero_width_evasion_still_triggers_hidden_scam_rules():
+    res = scan("Enter U\u200bPI P\u200cIN now")
+    rule_ids = {r["rule_id"] for r in res.technical_details["triggered_rules"]}
+    assert "msg_zero_width_obfuscation" in rule_ids
+    assert "msg_upi_qr" in rule_ids
+    assert "msg_sensitive_info" in rule_ids
+    assert res.level == "Dangerous"

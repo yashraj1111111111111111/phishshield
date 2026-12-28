@@ -85,7 +85,9 @@ To host the exact React interface (`frontend/`) publicly instead of Streamlit:
 ## API Reference
 
 - **`GET /health`** → `200 OK`: `{"status": "ok"}`
-- **`POST /api/scan`**
+- **`GET /api/benchmarks`** → `200 OK`: serves verified benchmark metrics from `analytics/benchmark_metrics.json`.
+- **`POST /api/scan`** (unified URL/message/UPI/email endpoint)
+- **Specialized endpoints** (same response schema & zero-click pipeline): `POST /api/scan/url`, `POST /api/scan/message`, `POST /api/scan/email`, `POST /api/scan/upi`.
   - Request JSON: `{"content": "<3..5000 chars>", "language": "en" | "hi"}`
   - Response `200 OK`:
     ```json
@@ -127,13 +129,19 @@ python -m app.ml.train
 
 *(Omit `--raw ...` to generate the offline RFC 2606/5737 synthetic baseline.)*
 
-Current held-out domain-grouped evaluation (`355,370` records across `219,094` base domains: `284,457` train / `70,913` test; see `analytics/evaluation_report.md` and archived stratified baseline in `analytics/evaluation_metrics_stratified.json`):
+- **Rule-engine vs. ML policy:** `ml_probability` is strictly **signal-only** in `app/services/scan_pipeline.py` (never lowers or overrides rule scores) while dataset de-biasing and calibration continue.
+- **Reproducible benchmark:** Run `python -m app.ml.benchmark` to regenerate `analytics/benchmark_report.md` and `analytics/benchmark_metrics.json`.
 
-| Subset / Threshold | Accuracy | Precision | Recall | F1 Score | FPR | FNR |
-| --- | --- | --- | --- | --- | --- | --- |
-| Overall domain-grouped (`0.5`) | `0.9490` | `0.9465` | `0.8665` | `0.9048` | `0.0190` | `0.1335` |
-| Original UCI rows (`46,878`) | `0.9429` | `0.9983` | `0.8665` | `0.9278` | `0.0011` | `0.1335` |
-| Augmented benign rows (`24,035`) | `0.9608` | — | — | — | `0.0392` | — |
+Latest measured benchmark (registrable-domain-grouped sample of `20,000` held-out URLs; note **`21.16%`** subdomain leakage discovered in the earlier `www.`-only split):
+
+| Detector / Split | Precision | Recall | F1 Score | FPR | FNR |
+| --- | --- | --- | --- | --- | --- |
+| Rule Engine (`>= 25`) Overall | `0.9970` | `0.3497` | `0.5178` | `0.0004` | `0.6503` |
+| 26-Feature MLP (`>= 0.5`) Full Test (`53,970`) | `0.9968` | `0.9482` | `0.9719` | `0.0012` | `0.0518` |
+| 26-Feature MLP Original UCI (`35,784`) | `0.9990` | `0.9482` | `0.9729` | `0.0007` | `0.0518` |
+| 26-Feature MLP Augmented Benign (`18,186`) | — | — | — | `0.0018` | — |
+
+*(26-feature MLP calibration on strict 70/15/15 registrable-domain-grouped split: ROC-AUC `0.9903`, PR-AUC `0.9875`, Brier `0.0139`, 10/10 behavioral probes passed. Curated 35-case diagnostic suite: `1.0000` accuracy at `>= 25`. See `analytics/evaluation_report.md` and `analytics/benchmark_report.md`.)*
 
 ## Running Tests & Verification
 
@@ -172,4 +180,4 @@ With the backend running on port `8001`, you can also run the live end-to-end su
 - `extension/` — Chrome/Edge Manifest V3 link-guard extension
 - `analytics/` — Evaluation metrics and Markdown reports
 - `docs/` — `architecture.md` and `demo-script.md`
-- `tests/` — Pytest suite (`test_api.py`, `test_explainer.py`, `test_ml.py`, `test_scanner.py`, `test_streamlit_app.py`)
+- `tests/` — Pytest suite (`test_api.py`, `test_explainer.py`, `test_ml.py`, `test_parity.py`, `test_scanner.py`, `test_streamlit_app.py`)

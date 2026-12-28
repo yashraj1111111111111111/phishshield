@@ -27,8 +27,8 @@ def test_streamlit_app_safe_and_dangerous_scans(tmp_path, monkeypatch):
     assert any("Dangerous" in item.value for item in at.error)
 
     at.text_area[0].set_value("Urgent: share your OTP today to verify your KYC")
-    at.selectbox[0].set_value("Hindi")
-    _button_by_label(at, "Check safely").click().run()
+    at.selectbox[0].set_value("Hindi").run()
+    _button_by_label(at, "सुरक्षित जाँचें").click().run()
     assert not at.exception
     assert any("खतरनाक" in item.value for item in at.info)
 

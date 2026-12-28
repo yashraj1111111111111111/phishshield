@@ -6,8 +6,14 @@ from app import config
 
 def get_connection() -> sqlite3.Connection:
     Path(config.DATABASE_PATH).parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(config.DATABASE_PATH)
+    connection = sqlite3.connect(config.DATABASE_PATH, timeout=5.0)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA busy_timeout = 5000;")
+    connection.execute("PRAGMA foreign_keys = ON;")
+    try:
+        connection.execute("PRAGMA journal_mode = WAL;")
+    except sqlite3.OperationalError:
+        pass
     return connection
 
 

@@ -1,5 +1,9 @@
 (function () {
   const toggleEl = document.getElementById("guard-toggle");
+  const strictEl = document.getElementById("strict-toggle");
+  const hoverEl = document.getElementById("hover-toggle");
+  const pasteEl = document.getElementById("paste-toggle");
+  const apiUrlEl = document.getElementById("api-url-input");
   const formEl = document.getElementById("scan-form");
   const inputEl = document.getElementById("scan-input");
   const langEl = document.getElementById("language");
@@ -14,10 +18,24 @@
   const mlEl = document.getElementById("ml-signal");
   const explanationEl = document.getElementById("explanation");
 
-  chrome.storage.local.get({ enabled: true, language: "en" }, (stored) => {
-    toggleEl.checked = Boolean(stored.enabled);
-    langEl.value = stored.language || "en";
-  });
+  chrome.storage.local.get(
+    {
+      enabled: true,
+      strictMode: false,
+      hoverGuard: true,
+      pasteGuard: true,
+      apiUrl: "http://127.0.0.1:8001",
+      language: "en",
+    },
+    (stored) => {
+      toggleEl.checked = Boolean(stored.enabled);
+      if (strictEl) strictEl.checked = Boolean(stored.strictMode);
+      if (hoverEl) hoverEl.checked = Boolean(stored.hoverGuard);
+      if (pasteEl) pasteEl.checked = Boolean(stored.pasteGuard);
+      if (apiUrlEl) apiUrlEl.value = stored.apiUrl || "http://127.0.0.1:8001";
+      langEl.value = stored.language || "en";
+    },
+  );
 
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     const activeUrl = tabs && tabs[0] && tabs[0].url ? tabs[0].url : "";
@@ -29,6 +47,38 @@
   toggleEl.addEventListener("change", () => {
     chrome.storage.local.set({ enabled: toggleEl.checked });
   });
+  if (strictEl) {
+    strictEl.addEventListener("change", () => {
+      chrome.storage.local.set({ strictMode: strictEl.checked });
+    });
+  }
+  if (hoverEl) {
+    hoverEl.addEventListener("change", () => {
+      chrome.storage.local.set({ hoverGuard: hoverEl.checked });
+    });
+  }
+  if (pasteEl) {
+    pasteEl.addEventListener("change", () => {
+      chrome.storage.local.set({ pasteGuard: pasteEl.checked });
+    });
+  }
+  if (apiUrlEl) {
+    apiUrlEl.addEventListener("change", () => {
+      const value = apiUrlEl.value.trim().replace(/\/+$/, "");
+      if (!value || /^https?:\/\/.+/i.test(value)) {
+        const nextUrl = value || "http://127.0.0.1:8001";
+        chrome.storage.local.set({ apiUrl: nextUrl });
+        if (nextUrl !== "http://127.0.0.1:8001" && chrome.permissions?.request) {
+          try {
+            const origin = new URL(nextUrl).origin + "/*";
+            chrome.permissions.request({ origins: [origin] });
+          } catch {
+            /* ignore invalid URL */
+          }
+        }
+      }
+    });
+  }
 
   langEl.addEventListener("change", () => {
     chrome.storage.local.set({ language: langEl.value });

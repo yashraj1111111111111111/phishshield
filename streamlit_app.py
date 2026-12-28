@@ -553,7 +553,7 @@ COPY = {
             ("No raw IPs stored", "Salted privacy logs"),
         ],
         "hero_card_title": "Text only. No link visits.",
-        "hero_card_sub": "Explainable rules + UCI-trained ML confidence signal + local Qwen explanations.",
+        "hero_card_sub": "Explainable rules + 26-feature offline ML signal + optional local Qwen explanations.",
         "your_check": "YOUR CHECK",
         "check_heading": "What looks suspicious?",
         "demo_caption": "Try a safe demo input (prefills text only, never opens links):",
@@ -624,7 +624,7 @@ COPY = {
             ("कोई IP सेव नहीं", "सुरक्षित गोपनीय लॉग"),
         ],
         "hero_card_title": "सिर्फ़ टेक्स्ट। कोई लिंक नहीं खुलता।",
-        "hero_card_sub": "स्पष्ट नियम + UCI-प्रशिक्षित ML संकेत + लोकल Qwen व्याख्या।",
+        "hero_card_sub": "स्पष्ट नियम + 26-फ़ीचर ऑफ़लाइन ML संकेत + वैकल्पिक लोकल Qwen व्याख्या।",
         "your_check": "आपकी जाँच",
         "check_heading": "क्या संदिग्ध लग रहा है?",
         "demo_caption": "सुरक्षित उदाहरण आज़माएं (केवल टेक्स्ट भरता है, लिंक नहीं खोलता):",
@@ -636,7 +636,7 @@ COPY = {
         ],
         "input_label": "संदिग्ध URL या संदेश",
         "placeholder": "कोई URL, SMS, डिजिटल अरेस्ट धमकी, UPI/QR संदेश, ई-चालान .apk या KYC अलर्ट पेस्ट करें…",
-        "check_btn": "Check safely",
+        "check_btn": "सुरक्षित जाँचें",
         "remember": "याद रखें: “कम जोखिम (असत्यापित)” का अर्थ है कि बड़े टेक्स्ट संकेत नहीं मिले—यह किसी असत्यापित साइट के सुरक्षित होने की गारंटी नहीं है।",
         "your_result": "आपका परिणाम",
         "result_heading": "सरल और साफ़ जानकारी।",
@@ -647,7 +647,7 @@ COPY = {
         "ml_caption": "ML मॉडल संकेत: {pct:.1f}% फ़िशिंग समानता (केवल सहायक संकेत, अकेले अंतिम निर्णय नहीं)।",
         "campaign_warn": "हाल की जाँचों में बार-बार दोहराया जाने वाला स्कैम पैटर्न मिला।",
         "preview_label": "परिणाम का उदाहरण देखें:",
-        "preview_opts": ["None (Live)", "Low Risk", "Suspicious", "Dangerous"],
+        "preview_opts": ["कोई नहीं (लाइव)", "Low Risk", "Suspicious", "Dangerous"],
         "recent_title": "इस सत्र की हाल की जाँचें",
         "problem_eyebrow": "हम किस समस्या को हल कर रहे हैं",
         "problem_title": "ऑनलाइन ठगी लगातार बढ़ रही है। क्या सही है यह समझना कठिन नहीं होना चाहिए।",
@@ -786,8 +786,9 @@ SAMPLE_OUTCOMES = {
 }
 
 
-def _render_result_card(outcome: ScanOutcome, t: dict, mode_badge: str, theme_name: str) -> str:
+def _render_result_card(outcome: ScanOutcome, t: dict, mode_badge: str, theme_name: str, lang_code: str = "en") -> str:
     p = THEMES.get(theme_name, THEMES["Dark"])
+    is_hi = lang_code == "hi"
     score = max(0, min(100, int(outcome.risk_score)))
     radius = 52
     circ = 2 * 3.14159265 * radius
@@ -795,31 +796,40 @@ def _render_result_card(outcome: ScanOutcome, t: dict, mode_badge: str, theme_na
     if outcome.risk_level == "Low Risk":
         tone = "tone-low"
         color = p["low"]
-        badge_lbl = "Low Risk (Unverified)"
-        headline = "No strong red flags found."
-        sub = "Low Risk (Unverified) does not prove authenticity or safety."
+        badge_lbl = "कम जोखिम (असत्यापित)" if is_hi else "Low Risk (Unverified)"
+        headline = "कोई बड़ा ख़तरा नहीं मिला।" if is_hi else "No strong red flags found."
+        sub = (
+            "कम जोखिम (असत्यापित) होने का मतलब असली या सुरक्षित होना नहीं है।"
+            if is_hi
+            else "Low Risk (Unverified) does not prove authenticity or safety."
+        )
     elif outcome.risk_level == "Suspicious":
         tone = "tone-suspicious"
         color = p["suspicious"]
-        badge_lbl = "Suspicious"
-        headline = "Take a closer look."
-        sub = "Some details deserve caution."
+        badge_lbl = "संदिग्ध (Suspicious)" if is_hi else "Suspicious"
+        headline = "थोड़ी सावधानी ज़रूरी है।" if is_hi else "Take a closer look."
+        sub = "कुछ संकेत संदिग्ध हैं—आधिकारिक स्रोत से जांचें।" if is_hi else "Some details deserve caution."
     else:
         tone = "tone-dangerous"
         color = p["dangerous"]
-        badge_lbl = "Dangerous"
-        headline = "Do not engage with this."
-        sub = "This has multiple high-risk signals."
+        badge_lbl = "खतरनाक (Dangerous)" if is_hi else "Dangerous"
+        headline = "इस संदेश पर भरोसा न करें।" if is_hi else "Do not engage with this."
+        sub = "इसमें कई गंभीर ठगी के संकेत मिले हैं।" if is_hi else "This has multiple high-risk signals."
 
     ref = html.escape(str(outcome.scan_reference))
-    ctype = html.escape(str(outcome.content_type).upper())
+    ctype = html.escape(("URL" if str(outcome.content_type).lower() == "url" else "संदेश") if is_hi else str(outcome.content_type).upper())
     badge = html.escape(mode_badge)
     lbl = html.escape(t["risk_score"])
     explanation_html = html.escape(outcome.explanation)
     reasons_html = "".join(f"<li>{html.escape(r)}</li>" for r in outcome.reasons)
     unverified_html = (
-        '<div class="ps-unverified-callout">0/100 means no common phishing indicators were detected by this text-only scan. '
-        "New or highly convincing scams may not show visible warning signs. Verify important requests through the organisation's official app, bookmarked website, or a known contact method.</div>"
+        (
+            '<div class="ps-unverified-callout">0/100 का मतलब है कि इस टेक्स्ट-आधारित जाँच में कोई सामान्य फ़िशिंग संकेत नहीं मिला। '
+            "नए या बेहद चालाक स्कैम में दिखने वाले संकेत न भी हों। महत्वपूर्ण अनुरोधों की पुष्टि आधिकारिक ऐप, बुकमार्क की गई वेबसाइट या ज्ञात नंबर से करें।</div>"
+            if is_hi
+            else '<div class="ps-unverified-callout">0/100 means no common phishing indicators were detected by this text-only scan. '
+            "New or highly convincing scams may not show visible warning signs. Verify important requests through the organisation's official app, bookmarked website, or a known contact method.</div>"
+        )
         if outcome.risk_level == "Low Risk"
         else ""
     )
@@ -831,9 +841,10 @@ def _render_result_card(outcome: ScanOutcome, t: dict, mode_badge: str, theme_na
     ml_html = ""
     if outcome.ml_probability is not None:
         pct = max(0.0, min(100.0, float(outcome.ml_probability) * 100.0))
+        ml_label = "ML मॉडल संकेत (केवल सहायक प्रमाण)" if is_hi else "ML confidence signal (supporting evidence only)"
         ml_html = (
             f'<div class="ps-ml-box">'
-            f'<div class="ps-ml-head"><span>ML confidence signal (supporting evidence only)</span><b>{pct:.1f}%</b></div>'
+            f'<div class="ps-ml-head"><span>{ml_label}</span><b>{pct:.1f}%</b></div>'
             f'<div class="ps-ml-track"><div class="ps-ml-fill" style="width:{pct:.1f}%"></div></div>'
             f"</div>"
         )
@@ -842,22 +853,34 @@ def _render_result_card(outcome: ScanOutcome, t: dict, mode_badge: str, theme_na
     triggers_html = ""
     if matched_terms:
         chips = " ".join(f'<code style="margin-right:4px;padding:1px 6px;border-radius:4px;background:rgba(255,139,137,0.16);color:{p["dangerous"]};">{html.escape(m)}</code>' for m in matched_terms[:10])
-        triggers_html = f'<div style="margin-bottom:10px;font-size:11.5px;color:{p["muted"]};"><b>Detected triggers:</b> {chips}</div>'
+        triggers_lbl = "मिले संदिग्ध शब्द:" if is_hi else "Detected triggers:"
+        triggers_html = f'<div style="margin-bottom:10px;font-size:11.5px;color:{p["muted"]};"><b>{triggers_lbl}</b> {chips}</div>'
 
     playbook_html = ""
     if outcome.risk_level != "Low Risk":
+        pb_head = "आगे क्या करें" if is_hi else "WHAT TO DO NEXT"
+        pb_body = (
+            "किसी लिंक पर क्लिक न करें, .APK या रिमोट-एक्सेस ऐप इंस्टॉल न करें और OTP/UPI PIN साझा न करें। "
+            "यदि पैसे कट गए हैं या धमकी मिली है, तो तुरंत <b>1930</b> (साइबर क्राइम हेल्पलाइन) पर कॉल करें या <b>cybercrime.gov.in</b> पर रिपोर्ट करें।"
+            if is_hi
+            else "Do not click links, install .APK/remote-access apps, or share OTP/UPI PIN. "
+            "If money was debited or you were threatened, call <b>1930</b> (National Cyber Crime Helpline) or report at <b>cybercrime.gov.in</b>."
+        )
         playbook_html = (
             f'<div class="ps-explanation-card" style="border-color:rgba(255,139,137,0.35);">'
-            f'<span>WHAT TO DO NEXT</span>'
-            f'<p>Do not click links, install .APK/remote-access apps, or share OTP/UPI PIN. '
-            f'If money was debited or you were threatened, call <b>1930</b> (National Cyber Crime Helpline) or report at <b>cybercrime.gov.in</b>.</p>'
+            f'<span>{pb_head}</span>'
+            f'<p>{pb_body}</p>'
             f'</div>'
         )
+
+    overview_kicker = "जोखिम सारांश" if is_hi else "RISK OVERVIEW"
+    plain_kicker = "सरल भाषा में" if is_hi else "IN PLAIN LANGUAGE"
+    ref_kicker = "स्कैन संदर्भ" if is_hi else "SCAN REFERENCE"
 
     return f"""
     <div class="ps-result-card {tone}">
       <div class="ps-result-topline">
-        <span>✦ RISK OVERVIEW · {badge}</span>
+        <span>✦ {overview_kicker} · {badge}</span>
         <span class="ps-type-pill">{ctype}</span>
       </div>
       <div class="ps-verdict-row">
@@ -879,7 +902,7 @@ def _render_result_card(outcome: ScanOutcome, t: dict, mode_badge: str, theme_na
         </div>
       </div>
       <div class="ps-explanation-card">
-        <span>IN PLAIN LANGUAGE</span>
+        <span>{plain_kicker}</span>
         <p>{explanation_html}</p>
       </div>
       {unverified_html}
@@ -890,7 +913,7 @@ def _render_result_card(outcome: ScanOutcome, t: dict, mode_badge: str, theme_na
       <ul class="ps-evidence-list">{reasons_html}</ul>
       {ml_html}
       <div class="ps-ref-row">
-        <span>SCAN REFERENCE</span>
+        <span>{ref_kicker}</span>
         <code>{ref}</code>
       </div>
     </div>
@@ -1051,7 +1074,7 @@ if submitted:
                     "ref": outcome.scan_reference,
                     "level": outcome.risk_level,
                     "score": outcome.risk_score,
-                    "preview": trimmed[:80],
+                    "preview": _scanner_mod._defang_url(trimmed[:80]).replace("\n", " "),
                 },
                 *st.session_state.scan_history,
             ][:4]
@@ -1063,7 +1086,7 @@ with col_result:
     if st.session_state.last_error:
         st.error(st.session_state.last_error)
 
-    preview_choice = "None (Live)"
+    preview_choice = t["preview_opts"][0]
     if st.session_state.last_outcome is None and not st.session_state.last_error:
         preview_choice = st.selectbox(
             t["preview_label"],
@@ -1074,12 +1097,12 @@ with col_result:
 
     display_outcome = st.session_state.last_outcome
     mode_badge = t["live_badge"]
-    if display_outcome is None and preview_choice != "None (Live)":
+    if display_outcome is None and preview_choice != t["preview_opts"][0]:
         display_outcome = SAMPLE_OUTCOMES.get(preview_choice)
         mode_badge = t["preview_badge"]
 
     if display_outcome is not None:
-        st.markdown(_render_result_card(display_outcome, t, mode_badge, theme_choice), unsafe_allow_html=True)
+        st.markdown(_render_result_card(display_outcome, t, mode_badge, theme_choice, lang_code), unsafe_allow_html=True)
 
         if display_outcome.risk_level == "Dangerous":
             st.error(f"Verdict: **{display_outcome.risk_level}** ({display_outcome.risk_score}/100)")
@@ -1131,7 +1154,8 @@ with col_result:
     if st.session_state.scan_history:
         with st.expander(t["recent_title"]):
             for item in st.session_state.scan_history:
-                st.markdown(f"- **{item['level']} ({item['score']}/100)** `{item['ref']}` — {item['preview']}")
+                # Render de-fanged preview as plain text so history never exposes clickable phishing links.
+                st.text(f"{item['level']} ({item['score']}/100) [{item['ref']}] — {item['preview']}")
 
 # Story, 4-step walkthrough, 3-tier guide, and FAQ sections
 threats_html = "".join(

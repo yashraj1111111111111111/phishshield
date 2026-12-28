@@ -31,10 +31,10 @@ def _evict_stale_clients(now: float) -> None:
     for ip in stale_keys:
         REQUESTS.pop(ip, None)
     if len(REQUESTS) >= MAX_TRACKED_CLIENTS:
-        # Drop the oldest active key (first inserted) to keep memory bounded.
-        oldest_key = next(iter(REQUESTS), None)
-        if oldest_key is not None:
-            REQUESTS.pop(oldest_key, None)
+        overflow = len(REQUESTS) - MAX_TRACKED_CLIENTS + 1
+        oldest = sorted(REQUESTS.items(), key=lambda item: item[1][-1] if item[1] else 0.0)[:overflow]
+        for ip, _ in oldest:
+            REQUESTS.pop(ip, None)
 
 
 def enforce_rate_limit(client_ip: str) -> None:

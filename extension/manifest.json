@@ -5,6 +5,7 @@
   "description": "Privacy-first phishing link guard that warns before opening risky links without fetching them.",
   "permissions": ["storage", "tabs", "webNavigation"],
   "host_permissions": ["http://127.0.0.1:8001/*"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
   "icons": {
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"

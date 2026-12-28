@@ -58,4 +58,22 @@ test("submitScan handles validation arrays, non-JSON errors, and unreachable API
       }),
     /Unable to reach the PhishShield API/,
   );
+
+  await assert.rejects(
+    () =>
+      submitScan({
+        content: "https://www.example.com",
+        language: "en",
+        timeoutMs: 15,
+        fetchImpl: (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init.signal.addEventListener("abort", () => {
+              const err = new Error("Aborted");
+              err.name = "AbortError";
+              reject(err);
+            });
+          }),
+      }),
+    /timed out/,
+  );
 });

@@ -1,23 +1,29 @@
 import ipaddress
+import json
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app import config
 from app.database.connection import initialize_database
+from app.database.repository import run_retention_cleanup
 from app.services.scan_pipeline import run_scan_pipeline
+
+BENCHMARK_METRICS_PATH = Path(__file__).resolve().parents[1] / "analytics" / "benchmark_metrics.json"
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     initialize_database()
+    run_retention_cleanup()
     yield
 
 
-app = FastAPI(title="PhishShield API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="PhishShield API", version="0.2.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ALLOW_ORIGINS,
@@ -30,6 +36,26 @@ app.add_middleware(
 
 class ScanRequest(BaseModel):
     content: str = Field(min_length=3, max_length=5000)
+    language: str = Field(default="en", pattern="^(en|hi)$")
+
+
+class UrlScanRequest(BaseModel):
+    url: str = Field(min_length=4, max_length=2048)
+    language: str = Field(default="en", pattern="^(en|hi)$")
+
+
+class MessageScanRequest(BaseModel):
+    message: str = Field(min_length=3, max_length=5000)
+    language: str = Field(default="en", pattern="^(en|hi)$")
+
+
+class EmailScanRequest(BaseModel):
+    raw_email: str = Field(min_length=10, max_length=5000)
+    language: str = Field(default="en", pattern="^(en|hi)$")
+
+
+class UpiScanRequest(BaseModel):
+    upi_uri: str = Field(min_length=10, max_length=2048, pattern=r"^upi://.*")
     language: str = Field(default="en", pattern="^(en|hi)$")
 
 
@@ -58,6 +84,14 @@ def _valid_ip(raw_ip: str) -> str | None:
         return None
 
 
+@app.get("/api/benchmarks")
+def get_benchmarks() -> dict[str, Any]:
+    """Serve verified, measured benchmark results from analytics/benchmark_metrics.json."""
+    if not BENCHMARK_METRICS_PATH.exists():
+        raise HTTPException(status_code=404, detail="Benchmark report not yet generated.")
+    return json.loads(BENCHMARK_METRICS_PATH.read_text(encoding="utf-8"))
+
+
 def resolve_client_ip(request: Request) -> str:
     """Resolve client IP safely, validating X-Forwarded-For only when TRUST_PROXY_HEADERS=true."""
     if config.TRUST_PROXY_HEADERS:
@@ -70,10 +104,9 @@ def resolve_client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-@app.post("/api/scan", response_model=ScanResponse)
-def create_scan(payload: ScanRequest, request: Request) -> ScanResponse:
+def _execute_scan(content: str, language: str, request: Request) -> ScanResponse:
     client_ip = resolve_client_ip(request)
-    outcome = run_scan_pipeline(payload.content, payload.language, client_ip)
+    outcome = run_scan_pipeline(content, language, client_ip)
     return ScanResponse(
         scan_reference=outcome.scan_reference,
         risk_score=outcome.risk_score,
@@ -86,3 +119,28 @@ def create_scan(payload: ScanRequest, request: Request) -> ScanResponse:
         technical_details=outcome.technical_details,
         matched_terms=outcome.matched_terms,
     )
+
+
+@app.post("/api/scan", response_model=ScanResponse)
+def create_scan(payload: ScanRequest, request: Request) -> ScanResponse:
+    return _execute_scan(payload.content, payload.language, request)
+
+
+@app.post("/api/scan/url", response_model=ScanResponse)
+def scan_url(payload: UrlScanRequest, request: Request) -> ScanResponse:
+    return _execute_scan(payload.url, payload.language, request)
+
+
+@app.post("/api/scan/message", response_model=ScanResponse)
+def scan_message(payload: MessageScanRequest, request: Request) -> ScanResponse:
+    return _execute_scan(payload.message, payload.language, request)
+
+
+@app.post("/api/scan/email", response_model=ScanResponse)
+def scan_email(payload: EmailScanRequest, request: Request) -> ScanResponse:
+    return _execute_scan(payload.raw_email, payload.language, request)
+
+
+@app.post("/api/scan/upi", response_model=ScanResponse)
+def scan_upi(payload: UpiScanRequest, request: Request) -> ScanResponse:
+    return _execute_scan(payload.upi_uri, payload.language, request)

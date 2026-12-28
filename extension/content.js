@@ -1,23 +1,35 @@
 (function () {
   let guardEnabled = true;
+  let strictMode = false;
+  let hoverGuard = true;
+  let pasteGuard = true;
   let tempAllow = {};
 
   function refreshSettings() {
-    chrome.storage.local.get({ enabled: true, tempAllow: {} }, (stored) => {
-      guardEnabled = Boolean(stored.enabled);
-      tempAllow = stored.tempAllow || {};
-    });
+    chrome.storage.local.get(
+      { enabled: true, strictMode: false, hoverGuard: true, pasteGuard: true, tempAllow: {} },
+      (stored) => {
+        guardEnabled = Boolean(stored.enabled);
+        strictMode = Boolean(stored.strictMode);
+        hoverGuard = Boolean(stored.hoverGuard);
+        pasteGuard = Boolean(stored.pasteGuard);
+        tempAllow = stored.tempAllow || {};
+      },
+    );
   }
 
   refreshSettings();
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     if (changes.enabled) guardEnabled = Boolean(changes.enabled.newValue);
+    if (changes.strictMode) strictMode = Boolean(changes.strictMode.newValue);
+    if (changes.hoverGuard) hoverGuard = Boolean(changes.hoverGuard.newValue);
+    if (changes.pasteGuard) pasteGuard = Boolean(changes.pasteGuard.newValue);
     if (changes.tempAllow) tempAllow = changes.tempAllow.newValue || {};
   });
 
-  /* ── Soft dismissible toast for Suspicious (25–59) ───────────────────── */
-  function showSuspiciousToast(url, score, openInNewTab) {
+  /* ── Soft dismissible toast for Suspicious (25–59) & paste warnings ──── */
+  function showSuspiciousToast({ title, detail, score, url = "", openInNewTab = false }) {
     // Remove any existing toast first
     const existing = document.getElementById("ps-toast");
     if (existing) existing.remove();
@@ -32,35 +44,45 @@
 
     const icon = document.createElement("span");
     icon.className = "ps-toast-icon";
+    icon.setAttribute("aria-hidden", "true");
     icon.textContent = "⚠";
 
     const body = document.createElement("div");
     body.className = "ps-toast-body";
 
-    const title = document.createElement("strong");
-    title.textContent = `Suspicious link (${Number(score) || 0}/100)`;
+    const heading = document.createElement("strong");
+    heading.textContent = title || `Suspicious link (${Number(score) || 0}/100)`;
 
-    const urlSpan = document.createElement("span");
-    urlSpan.className = "ps-toast-url";
-    urlSpan.textContent = String(url || "");
-    body.append(title, urlSpan);
+    const subtitle = document.createElement("span");
+    subtitle.className = "ps-toast-url";
+    subtitle.textContent = String(detail || url || "");
+
+    body.appendChild(heading);
+    body.appendChild(subtitle);
 
     const actions = document.createElement("div");
     actions.className = "ps-toast-actions";
 
-    const openBtn = document.createElement("button");
-    openBtn.id = "ps-toast-open";
-    openBtn.type = "button";
-    openBtn.textContent = "Open anyway";
+    const canNavigate = /^https?:\/\//i.test(url);
+    let openBtn = null;
+    if (canNavigate) {
+      openBtn = document.createElement("button");
+      openBtn.id = "ps-toast-open";
+      openBtn.type = "button";
+      openBtn.textContent = "Open anyway";
+      actions.appendChild(openBtn);
+    }
 
     const dismissBtn = document.createElement("button");
     dismissBtn.id = "ps-toast-dismiss";
     dismissBtn.type = "button";
     dismissBtn.setAttribute("aria-label", "Dismiss");
     dismissBtn.textContent = "✕";
+    actions.appendChild(dismissBtn);
 
-    actions.append(openBtn, dismissBtn);
-    inner.append(icon, body, actions);
+    inner.appendChild(icon);
+    inner.appendChild(body);
+    inner.appendChild(actions);
     toast.appendChild(inner);
 
     // Inline critical styles so the toast works without an injected stylesheet
@@ -126,22 +148,24 @@
 
     let autoDismissTimer = setTimeout(() => toast.remove(), 15000);
 
-    document.getElementById("ps-toast-dismiss").addEventListener("click", () => {
+    dismissBtn.addEventListener("click", () => {
       clearTimeout(autoDismissTimer);
       toast.remove();
     });
 
-    document.getElementById("ps-toast-open").addEventListener("click", () => {
-      clearTimeout(autoDismissTimer);
-      toast.remove();
-      chrome.runtime.sendMessage({ type: "ALLOW_URL_ONCE", url }, () => {
-        if (openInNewTab) {
-          window.open(url, "_blank", "noopener,noreferrer");
-        } else {
-          window.location.href = url;
-        }
+    if (openBtn && canNavigate) {
+      openBtn.addEventListener("click", () => {
+        clearTimeout(autoDismissTimer);
+        toast.remove();
+        chrome.runtime.sendMessage({ type: "ALLOW_URL_ONCE", url }, () => {
+          if (openInNewTab) {
+            window.open(url, "_blank", "noopener,noreferrer");
+          } else {
+            window.location.href = url;
+          }
+        });
       });
-    });
+    }
   }
 
   document.addEventListener(
@@ -161,7 +185,8 @@
       const result = scanner.scanText(anchor.href);
       const isNewTab = anchor.target === "_blank" || event.metaKey || event.ctrlKey;
 
-      if (result.risk_score >= 60) {
+      const hardBlockThreshold = strictMode ? 40 : 60;
+      if (result.risk_score >= hardBlockThreshold) {
         // Dangerous → full-page warning.html block
         event.preventDefault();
         event.stopPropagation();
@@ -174,7 +199,13 @@
         // Suspicious → soft dismissible in-page toast
         event.preventDefault();
         event.stopPropagation();
-        showSuspiciousToast(anchor.href, result.risk_score, isNewTab);
+        showSuspiciousToast({
+          title: `Suspicious link (${result.risk_score}/100)`,
+          detail: anchor.href,
+          score: result.risk_score,
+          url: anchor.href,
+          openInNewTab: isNewTab,
+        });
       }
     },
     true,
@@ -213,7 +244,7 @@
   }
 
   document.addEventListener("mouseover", (event) => {
-    if (!guardEnabled) return;
+    if (!guardEnabled || !hoverGuard) return;
     const anchor = event.target && event.target.closest ? event.target.closest("a[href]") : null;
     if (!anchor || !anchor.href || !/^https?:\/\//i.test(anchor.href)) return;
     const scanner = globalThis.PhishShieldScanner;
@@ -236,14 +267,19 @@
 
   /* ── Paste guard for WhatsApp Web / Gmail / forms ─────────────────────── */
   document.addEventListener("paste", (event) => {
-    if (!guardEnabled) return;
+    if (!guardEnabled || !pasteGuard) return;
     const pasted = event.clipboardData && event.clipboardData.getData("text");
     if (!pasted || pasted.trim().length < 5) return;
     const scanner = globalThis.PhishShieldScanner;
     if (!scanner) return;
     const res = scanner.scanText(pasted);
     if (res.risk_score >= 25) {
-      showSuspiciousToast(`Pasted ${res.risk_level} content: ${pasted.trim().slice(0, 60)}`, res.risk_score, false);
+      // Never echo raw pasted clipboard content into the page DOM (privacy & safety).
+      showSuspiciousToast({
+        title: `Pasted ${res.risk_level} content (${res.risk_score}/100)`,
+        detail: "Clipboard text contains warning signs. Verify before sending or opening links.",
+        score: res.risk_score,
+      });
     }
   });
 })();

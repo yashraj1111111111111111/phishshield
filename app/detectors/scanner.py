@@ -342,7 +342,13 @@ def _url_findings(url: str) -> tuple[list[tuple[str, str, int, str]], dict[str, 
         findings.append(("url_excessive_length", "url", 10, "The link is unusually long, which can be used to hide a misleading destination."))
     if "%" in candidate or "@" in candidate:
         findings.append(("url_obfuscation_chars", "url", 15, "The link contains encoded characters or an @ symbol that can obscure the true destination."))
-    if host.count(".") >= 3 and not _is_ip(host):
+    reg_domain = _registrable_domain(host) if host and not _is_ip(host) else ""
+    extra_subdomains = (
+        len([p for p in host[: -(len(reg_domain) + 1)].split(".") if p])
+        if reg_domain and host != reg_domain and host.endswith(f".{reg_domain}")
+        else 0
+    )
+    if extra_subdomains >= 2:
         findings.append(("url_many_subdomains", "url", 10, "The link has many subdomains, a pattern often used to imitate trusted sites."))
     if host.count("-") >= 2:
         findings.append(("url_hyphen_stacking", "url", 15, "The website domain contains multiple hyphens, a common trick used to make fake links look official."))

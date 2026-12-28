@@ -1,5 +1,5 @@
 export const DEFAULT_API_URL = "http://127.0.0.1:8001";
-export const DEFAULT_TIMEOUT_MS = 20_000;
+export const DEFAULT_TIMEOUT_MS = 45_000;
 
 export function extractErrorMessage(data, fallback = "Unable to scan this content.") {
   if (!data || typeof data !== "object") return fallback;

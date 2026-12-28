@@ -77,6 +77,7 @@ def test_official_indian_domains_not_flagged_as_lookalikes():
     ]:
         result = scan(official)
         assert result.level == "Low Risk", f"Unexpectedly flagged official domain {official}: {result.reasons}"
+        assert result.score == 0, f"Unexpected nonzero score for official domain {official}: {result.technical_details['triggered_rules']}"
 
 
 def test_word_boundaries_prevent_acronym_false_positives():

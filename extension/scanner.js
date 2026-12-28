@@ -240,7 +240,13 @@
     if (candidate.includes("%") || candidate.includes("@")) {
       findings.push([15, "The link contains encoded characters or an @ symbol that can obscure the true destination."]);
     }
-    if (((rawHost || host).match(/\./g) || []).length >= 3 && !isIpAddress(host)) {
+    const checkHost = rawHost || host;
+    const regDomain = checkHost && !isIpAddress(host) ? registrableDomain(checkHost) : "";
+    const extraSubdomains =
+      regDomain && checkHost !== regDomain && checkHost.endsWith(`.${regDomain}`)
+        ? checkHost.slice(0, -(regDomain.length + 1)).split(".").filter(Boolean).length
+        : 0;
+    if (extraSubdomains >= 2) {
       findings.push([10, "The link has many subdomains, a pattern often used to imitate trusted sites."]);
     }
     if (((rawHost || host).match(/-/g) || []).length >= 2) {

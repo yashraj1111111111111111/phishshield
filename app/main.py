@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from app import config
 from app.database.connection import initialize_database
 from app.database.repository import run_retention_cleanup
+from app.ml.predictor import predict_url_probability
 from app.services.scan_pipeline import run_scan_pipeline
 
 BENCHMARK_METRICS_PATH = Path(__file__).resolve().parents[1] / "analytics" / "benchmark_metrics.json"
@@ -20,6 +21,8 @@ BENCHMARK_METRICS_PATH = Path(__file__).resolve().parents[1] / "analytics" / "be
 async def lifespan(_: FastAPI):
     initialize_database()
     run_retention_cleanup()
+    # Pre-warm scikit-learn/joblib model at startup so first /api/scan avoids cold-load latency.
+    predict_url_probability("https://www.example.com", "url")
     yield
 
 
